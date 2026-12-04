@@ -107,6 +107,8 @@ for (const file of files) {
     if (inc.question && inc.question.length > 40) warn(I, `question is ${inc.question.length} characters; aim for 40 or fewer`);
     opts.forEach((o) => o.label && o.label.length > 26 && warn(I, `answer "${o.label}" is ${o.label.length} characters; aim for 26 or fewer`));
     if (inc.reveal !== undefined && typeof inc.reveal !== 'boolean') err(I, 'reveal must be true or false');
+    if (!Array.isArray(inc.sources) || !inc.sources.length) warn(I, 'no sources listed for this verdict');
+    (inc.sources || []).forEach((x) => { if (!x.name || !/^https:\/\//.test(x.url || '')) err(I, 'each source needs a name and an https url'); });
 
     // rage
     oids.forEach((c) => {

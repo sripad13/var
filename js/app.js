@@ -372,6 +372,13 @@
           <div class="law-ref">${esc(inc.verdict.law)}</div>
           <h3>${esc(inc.verdict.headline)}</h3>
           <p>${esc(inc.verdict.explanation)}</p>
+          ${
+            inc.sources
+              ? `<div class="sources">Sources: ${inc.sources
+                  .map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`)
+                  .join(' · ')}</div>`
+              : ''
+          }
         </div>
         <div class="reaction">
           <div class="quote"><b>${esc(loudClub.name)} fans:</b> “${esc(V.quip(deltas[loud], r % 1))}”</div>
