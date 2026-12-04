@@ -1,0 +1,424 @@
+/* VAR Room — screens and game flow. */
+(function () {
+  'use strict';
+  const V = window.VARRoom;
+  const app = document.getElementById('app');
+
+  const store = {
+    get(k) {
+      try {
+        const v = localStorage.getItem(k);
+        return v ? JSON.parse(v) : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    set(k, v) {
+      try {
+        localStorage.setItem(k, JSON.stringify(v));
+      } catch (e) {
+        /* storage unavailable: play still works */
+      }
+    },
+  };
+
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  let S = null; // game state
+  let pitch = null;
+  let timerRaf = 0;
+  let keyHandler = null;
+
+  function setKeys(fn) {
+    if (keyHandler) document.removeEventListener('keydown', keyHandler);
+    keyHandler = fn;
+    if (fn) document.addEventListener('keydown', fn);
+  }
+
+  function teardown() {
+    cancelAnimationFrame(timerRaf);
+    if (pitch) {
+      pitch.destroy();
+      pitch = null;
+    }
+    setKeys(null);
+  }
+
+  function clubChip(club, extra) {
+    return `<span class="chip ${extra || ''}" style="--c:${club.color}"><i></i>${esc(club.name)}</span>`;
+  }
+
+  // ---------------------------------------------------------------- intro
+  function intro(weekId) {
+    teardown();
+    const week = V.weeks.find((w) => w.id === weekId) || V.weeks[0];
+    if (!week) {
+      app.innerHTML = '<p class="empty">No weeks loaded.</p>';
+      return;
+    }
+    const prev = store.get('varroom:' + week.id);
+    const opts = V.weeks
+      .map((w) => `<option value="${esc(w.id)}" ${w.id === week.id ? 'selected' : ''}>${esc(w.title)} · ${esc(w.dates)}</option>`)
+      .join('');
+    app.innerHTML = `
+      <section class="intro">
+        <div class="monitor">
+          <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
+          <h1>VAR <em>ROOM</em></h1>
+          <p class="tag">Five of the weekend's biggest arguments. 20 seconds each. You make the call.</p>
+          ${week.sample ? '<p class="sample">Sample week: the clubs and incidents are made up.</p>' : ''}
+          <div class="week-row">
+            <label for="week">Gameweek</label>
+            <select id="week">${opts}</select>
+          </div>
+          ${
+            prev
+              ? `<div class="prev">Your result for this week: <b>${prev.total}</b> pts · ${esc(prev.rank)} · ${prev.grid}</div>`
+              : ''
+          }
+          <button class="btn primary big" id="start">${prev ? 'Replay week (practice)' : 'Enter the VAR room'}</button>
+        </div>
+        <div class="how">
+          <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
+          <div><b>2 · Call it</b><span>Penalty, red card, offside or play on. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
+          <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
+        </div>
+        <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> make a call · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
+      </section>`;
+    document.getElementById('week').onchange = (e) => intro(e.target.value);
+    document.getElementById('start').onclick = () => startWeek(week, !!prev);
+  }
+
+  // ---------------------------------------------------------------- game
+  function startWeek(week, practice) {
+    S = { week, idx: 0, results: [], rage: {}, total: 0, practice };
+    Object.keys(week.clubs).forEach((k) => (S.rage[k] = 0));
+    showIncident();
+  }
+
+  function hud() {
+    const n = S.week.incidents.length;
+    const pips = S.week.incidents
+      .map((_, i) => {
+        const r = S.results[i];
+        const cls = !r ? (i === S.idx ? 'now' : '') : r.score.correct ? 'ok' : r.score.partial ? 'part' : 'bad';
+        return `<i class="${cls}"></i>`;
+      })
+      .join('');
+    return `
+      <header class="hud">
+        <div class="brand">VAR <em>ROOM</em></div>
+        <div class="pips" aria-label="Incident ${S.idx + 1} of ${n}">${pips}</div>
+        <div class="score"><span>${S.total}</span> pts</div>
+      </header>`;
+  }
+
+  function rageBars(inc, deltas) {
+    const sides = ['home', 'away'];
+    return sides
+      .map((side) => {
+        const id = inc.match[side];
+        const club = S.week.clubs[id];
+        const v = S.rage[id];
+        const lvl = V.rageLevel(v);
+        const d = deltas ? deltas[side] : null;
+        return `
+        <div class="rage-row">
+          ${clubChip(club)}
+          <div class="meter"><b style="width:${Math.min(100, v)}%"></b></div>
+          <span class="lvl" title="${lvl.label}">${lvl.emoji}</span>
+          ${d != null && d !== 0 ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}
+        </div>`;
+      })
+      .join('');
+  }
+
+  function showIncident() {
+    teardown();
+    const inc = S.week.incidents[S.idx];
+    const home = S.week.clubs[inc.match.home];
+    const away = S.week.clubs[inc.match.away];
+    const isReplay = inc.format === 'replay';
+    const media = isReplay
+      ? `<div class="screen"><canvas id="pitch" aria-label="Top-down replay of the incident"></canvas>
+           <div class="caption" id="caption"></div></div>
+         <div class="controls">
+           <button class="btn ghost" id="c-replay">⟲ Replay</button>
+           <button class="btn ghost" id="c-pause">❚❚ Pause</button>
+           <button class="btn ghost toggle" id="c-slow">½× Slow-mo</button>
+           ${inc.replay.offsideCheck ? '<button class="btn ghost toggle" id="c-lines">📏 Draw lines</button>' : ''}
+           <input type="range" id="c-scrub" min="0" max="${inc.replay.duration}" step="0.01" value="0" aria-label="Scrub replay">
+         </div>
+         ${inc.brief ? `<p class="brief">${esc(inc.brief)}</p>` : ''}`
+      : `<div class="report">
+           <div class="report-head">MATCH REPORT · ${esc(inc.match.minute)}'</div>
+           ${inc.text.map((p) => `<p>${esc(p)}</p>`).join('')}
+           ${inc.facts ? `<ul class="facts">${inc.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+         </div>`;
+
+    app.innerHTML = `
+      ${hud()}
+      <section class="incident">
+        <div class="match">
+          ${clubChip(home)} <span class="sc">${esc(inc.match.score)}</span> ${clubChip(away)}
+          <span class="min">${esc(inc.match.minute)}'</span>
+          <span class="num">Incident ${S.idx + 1}/${S.week.incidents.length}</span>
+        </div>
+        <h2>${esc(inc.title)}</h2>
+        <div class="onfield"><span>ON-FIELD</span>${esc(inc.onField)}</div>
+        <div class="media">${media}</div>
+      </section>
+      <section class="decide" id="decide">
+        <div class="timer"><div class="bar" id="tbar"></div><span id="tnum">${V.TIME_LIMIT.toFixed(1)}</span></div>
+        <div class="calls">
+          ${V.CALLS.map(
+            (c) => `<button class="call call-${c.id}" data-call="${c.id}">
+              <kbd>${c.key}</kbd><b>${c.label}</b><small>${c.hint}</small></button>`
+          ).join('')}
+        </div>
+      </section>
+      <section class="rage" id="rage">
+        <div class="rage-title">FAN RAGE</div>
+        ${rageBars(inc)}
+      </section>`;
+
+    if (isReplay) setupReplay(inc);
+
+    app.querySelectorAll('.call').forEach((b) => (b.onclick = () => decide(b.dataset.call)));
+
+    const started = performance.now();
+    S.deadline = started + V.TIME_LIMIT * 1000;
+    S.decided = false;
+    const tbar = document.getElementById('tbar');
+    const tnum = document.getElementById('tnum');
+    const tick = () => {
+      const left = Math.max(0, (S.deadline - performance.now()) / 1000);
+      tbar.style.transform = `scaleX(${left / V.TIME_LIMIT})`;
+      tbar.classList.toggle('hot', left <= 5);
+      tnum.textContent = left.toFixed(1);
+      if (left <= 0) return decide(null);
+      timerRaf = requestAnimationFrame(tick);
+    };
+    timerRaf = requestAnimationFrame(tick);
+
+    setKeys((e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+      const c = V.CALLS.find((x) => x.key === e.key);
+      if (c && !S.decided) {
+        e.preventDefault();
+        decide(c.id);
+        return;
+      }
+      replayKeys(e, inc);
+    });
+    app.scrollIntoView({ block: 'start' });
+  }
+
+  function replayKeys(e, inc) {
+    if (!pitch) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') {
+      e.preventDefault();
+      document.getElementById('c-pause').click();
+    } else if (k === 'r') {
+      document.getElementById('c-replay').click();
+    } else if (k === 'l' && inc.replay.offsideCheck) {
+      document.getElementById('c-lines').click();
+    }
+  }
+
+  function setupReplay(inc) {
+    const canvas = document.getElementById('pitch');
+    const caption = document.getElementById('caption');
+    const scrub = document.getElementById('c-scrub');
+    const pauseBtn = document.getElementById('c-pause');
+    const linesBtn = document.getElementById('c-lines');
+    const caps = inc.replay.captions || [];
+    let lastCap = null;
+    pitch = new window.VARPitch.PitchView(canvas, {
+      onTime(t) {
+        let cur = '';
+        for (const [ct, txt] of caps) if (t >= ct) cur = txt;
+        if (cur !== lastCap) {
+          caption.textContent = cur;
+          caption.classList.toggle('show', !!cur);
+          lastCap = cur;
+        }
+        if (document.activeElement !== scrub) scrub.value = t;
+        pauseBtn.textContent = pitch && pitch.playing && !pitch.linesOn ? '❚❚ Pause' : '▶ Play';
+        if (linesBtn) linesBtn.classList.toggle('on', !!(pitch && pitch.linesOn));
+      },
+    });
+    pitch.load(inc.replay, S.week.clubs, inc.match);
+    document.getElementById('c-replay').onclick = () => pitch.restart();
+    pauseBtn.onclick = () => pitch.togglePlay();
+    const slow = document.getElementById('c-slow');
+    slow.onclick = () => {
+      const on = !slow.classList.contains('on');
+      slow.classList.toggle('on', on);
+      pitch.setSlow(on);
+    };
+    if (linesBtn) linesBtn.onclick = () => pitch.showLines(!pitch.linesOn);
+    scrub.oninput = () => {
+      pitch.playing = false;
+      pitch.seek(parseFloat(scrub.value));
+    };
+  }
+
+  function decide(callId) {
+    if (S.decided) return;
+    S.decided = true;
+    cancelAnimationFrame(timerRaf);
+    const inc = S.week.incidents[S.idx];
+    const left = Math.max(0, (S.deadline - performance.now()) / 1000);
+    const score = V.scoreCall(inc, callId, left);
+    const deltas = V.rageFor(inc, callId);
+    ['home', 'away'].forEach((side) => {
+      const id = inc.match[side];
+      S.rage[id] = Math.max(0, S.rage[id] + deltas[side]);
+    });
+    S.total += score.total;
+    S.results[S.idx] = { id: inc.id, call: callId, score, deltas, timeLeft: left };
+    reveal(inc, callId, score, deltas);
+  }
+
+  function reveal(inc, callId, score, deltas) {
+    const decideEl = document.getElementById('decide');
+    const correctIds = Object.keys(inc.points).filter((k) => inc.points[k] === 100);
+    const correctLabels = correctIds.map((id) => V.CALLS.find((c) => c.id === id).label).join(' / ');
+    const yours = callId ? V.CALLS.find((c) => c.id === callId).label : 'No call. Time ran out';
+    const cls = score.correct ? 'ok' : score.partial ? 'part' : 'bad';
+    const stamp = score.correct ? 'CORRECT' : score.partial ? 'PARTLY RIGHT' : score.timedOut ? 'TOO SLOW' : 'WRONG CALL';
+
+    // the loudest reaction from this incident
+    const sides = ['home', 'away'].sort((a, b) => deltas[b] - deltas[a]);
+    const loud = sides[0];
+    const loudClub = S.week.clubs[inc.match[loud]];
+    const quietClub = S.week.clubs[inc.match[sides[1]]];
+    const r = (S.idx * 7 + (callId || 'x').length) / 11;
+
+    decideEl.innerHTML = `
+      <div class="verdict ${cls}">
+        <div class="stamp">${stamp}</div>
+        <div class="v-main">
+          <div class="v-row"><span>Your call</span><b>${esc(yours)}</b></div>
+          <div class="v-row"><span>Laws say</span><b>${esc(correctLabels)}</b></div>
+          <div class="v-pts">+${score.total}<small>${score.base} call${score.bonus ? ` + ${score.bonus} speed` : ''}</small></div>
+        </div>
+        <div class="law">
+          <div class="law-ref">${esc(inc.verdict.law)}</div>
+          <h3>${esc(inc.verdict.headline)}</h3>
+          <p>${esc(inc.verdict.explanation)}</p>
+        </div>
+        <div class="reaction">
+          <div class="quote"><b>${esc(loudClub.name)} fans:</b> “${esc(V.quip(deltas[loud], r % 1))}”</div>
+          ${
+            deltas[sides[1]] < 0
+              ? `<div class="quote calm"><b>${esc(quietClub.name)} fans:</b> “${esc(V.quip(deltas[sides[1]], (r * 3) % 1))}”</div>`
+              : ''
+          }
+        </div>
+        <button class="btn primary big" id="next">${S.idx + 1 < S.week.incidents.length ? 'Next incident →' : 'See your verdict →'}</button>
+      </div>`;
+    document.getElementById('rage').innerHTML = `<div class="rage-title">FAN RAGE</div>${rageBars(inc, deltas)}`;
+    // re-render HUD for the score/pips
+    app.querySelector('.hud').outerHTML = hud();
+
+    if (pitch && inc.replay.offsideCheck) {
+      pitch.showLines(true);
+    }
+    const go = () => {
+      S.idx += 1;
+      if (S.idx < S.week.incidents.length) showIncident();
+      else results();
+    };
+    document.getElementById('next').onclick = go;
+    setKeys((e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        go();
+        return;
+      }
+      replayKeys(e, inc);
+    });
+    document.getElementById('decide').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ---------------------------------------------------------------- results
+  function results() {
+    teardown();
+    const week = S.week;
+    const rank = V.rank(S.total);
+    const max = week.incidents.length * V.MAX_PER_INCIDENT;
+    const correct = S.results.filter((r) => r.score.correct).length;
+    const grid = S.results
+      .map((r) => (r.score.timedOut ? '⏱️' : r.score.correct ? '🟩' : r.score.partial ? '🟨' : '🟥'))
+      .join('');
+    const involved = Object.keys(S.rage)
+      .filter((id) => week.incidents.some((i) => i.match.home === id || i.match.away === id))
+      .sort((a, b) => S.rage[b] - S.rage[a]);
+    const angriest = week.clubs[involved[0]];
+    if (!S.practice) store.set('varroom:' + week.id, { total: S.total, rank, grid, at: Date.now() });
+
+    const share =
+      `VAR Room · ${week.title}${week.sample ? ' (sample)' : ''}\n` +
+      `${grid}  ${S.total} pts · ${rank}\n` +
+      `Most furious: ${angriest.name} ${V.rageLevel(S.rage[involved[0]]).emoji}`;
+
+    app.innerHTML = `
+      ${hud()}
+      <section class="results">
+        <div class="monitor">
+          <div class="rec"><span></span>FULL-TIME REVIEW</div>
+          <div class="final">${S.total}<small>/ ${max}</small></div>
+          <div class="rank">${esc(rank)}</div>
+          <div class="grid">${grid}</div>
+          <p>${correct} of ${week.incidents.length} calls matched the Laws of the Game.${S.practice ? ' Practice run, so your saved score is unchanged.' : ''}</p>
+          <div class="actions">
+            <button class="btn primary" id="share">Copy result</button>
+            <button class="btn ghost" id="again">Back to start</button>
+          </div>
+          <pre class="share" id="sharetext">${esc(share)}</pre>
+        </div>
+        <div class="table">
+          <h3>Your calls</h3>
+          ${S.results
+            .map((r, i) => {
+              const inc = week.incidents[i];
+              const yours = r.call ? V.CALLS.find((c) => c.id === r.call).label : 'No call';
+              const cls = r.score.correct ? 'ok' : r.score.partial ? 'part' : 'bad';
+              return `<div class="row ${cls}"><span class="t">${esc(inc.title)}</span>
+                <span class="y">${esc(yours)}</span><span class="p">+${r.score.total}</span></div>`;
+            })
+            .join('')}
+          <h3>Fan rage table</h3>
+          ${involved
+            .map((id) => {
+              const c = week.clubs[id];
+              const v = S.rage[id];
+              return `<div class="rage-row">${clubChip(c)}<div class="meter"><b style="width:${Math.min(100, v)}%"></b></div>
+                <span class="lvl">${V.rageLevel(v).emoji}</span><span class="val">${v}</span></div>`;
+            })
+            .join('')}
+        </div>
+      </section>`;
+    document.getElementById('again').onclick = () => intro(week.id);
+    document.getElementById('share').onclick = async (e) => {
+      const btn = e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(share);
+        btn.textContent = 'Copied ✓';
+      } catch (err) {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('sharetext'));
+        sel.removeAllRanges();
+        sel.addRange(range);
+        btn.textContent = 'Selected: press Ctrl/Cmd+C';
+      }
+    };
+  }
+
+  intro();
+})();

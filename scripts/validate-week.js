@@ -1,0 +1,142 @@
+#!/usr/bin/env node
+/* Checks every week file in data/weeks/ before it ships.
+ * Usage: node scripts/validate-week.js [path/to/week.js ...]
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const root = path.join(__dirname, '..');
+const V = require(path.join(root, 'js/engine.js'));
+
+const files = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : fs
+      .readdirSync(path.join(root, 'data/weeks'))
+      .filter((f) => f.endsWith('.js'))
+      .map((f) => path.join(root, 'data/weeks', f));
+
+const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+let errors = 0;
+let warnings = 0;
+const err = (where, msg) => {
+  errors++;
+  console.error(`  ✗ ${where}: ${msg}`);
+};
+const warn = (where, msg) => {
+  warnings++;
+  console.warn(`  ! ${where}: ${msg}`);
+};
+
+const inPitch = (x, y) => x >= -3 && x <= 108 && y >= -3 && y <= 71;
+
+function checkTrack(where, track, duration) {
+  if (!Array.isArray(track) || track.length < 1) return err(where, 'track must be a non-empty array of [t, x, y]');
+  let prev = -Infinity;
+  track.forEach((k, i) => {
+    if (!Array.isArray(k) || k.length !== 3 || k.some((n) => typeof n !== 'number')) {
+      err(where, `keyframe ${i} must be [t, x, y] numbers`);
+      return;
+    }
+    if (k[0] < prev) err(where, `keyframe ${i} time goes backwards (${k[0]} < ${prev})`);
+    if (!inPitch(k[1], k[2])) warn(where, `keyframe ${i} is off the pitch (${k[1]}, ${k[2]})`);
+    if (k[0] > duration + 0.001) warn(where, `keyframe ${i} at ${k[0]}s is after duration ${duration}s`);
+    prev = k[0];
+  });
+}
+
+for (const file of files) {
+  const rel = path.relative(root, file);
+  console.log(`\n${rel}`);
+  const before = V.weeks.length;
+  try {
+    vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+  } catch (e) {
+    err(rel, `does not run: ${e.message}`);
+    continue;
+  }
+  if (V.weeks.length !== before + 1) {
+    err(rel, 'must call VARRoom.addWeek({...}) exactly once');
+    continue;
+  }
+  const week = V.weeks.find((w) => w.__file === undefined && (w.__file = rel));
+  const w = week;
+  const W = `week ${w.id}`;
+
+  if (!/^\d{4}-w\d{2}$/.test(w.id || '')) err(W, 'id must look like "2026-w49"');
+  if (path.basename(file, '.js') !== w.id) warn(W, `file name should be ${w.id}.js`);
+  if (!indexHtml.includes(`data/weeks/${path.basename(file)}`)) warn(W, `index.html has no <script> tag for ${path.basename(file)}`);
+  ['title', 'dates'].forEach((k) => !w[k] && err(W, `missing ${k}`));
+  if (!w.clubs || typeof w.clubs !== 'object') err(W, 'missing clubs');
+  Object.entries(w.clubs || {}).forEach(([id, c]) => {
+    ['name', 'color', 'gk'].forEach((k) => !c[k] && err(`club ${id}`, `missing ${k}`));
+  });
+  if (!Array.isArray(w.incidents) || w.incidents.length !== 5) warn(W, `has ${w.incidents ? w.incidents.length : 0} incidents (the format expects 5)`);
+
+  const ids = new Set();
+  (w.incidents || []).forEach((inc, n) => {
+    const I = `incident ${n + 1} (${inc.id || 'no id'})`;
+    if (!inc.id) err(I, 'missing id');
+    if (ids.has(inc.id)) err(I, 'duplicate id');
+    ids.add(inc.id);
+    ['title', 'onField'].forEach((k) => !inc[k] && err(I, `missing ${k}`));
+    if (!inc.match || !w.clubs[inc.match.home] || !w.clubs[inc.match.away]) err(I, 'match.home / match.away must be club ids from clubs');
+
+    // scoring
+    const pts = inc.points || {};
+    Object.keys(pts).forEach((k) => {
+      if (!V.CALL_IDS.includes(k)) err(I, `points has unknown call "${k}" (use ${V.CALL_IDS.join(', ')})`);
+      if (typeof pts[k] !== 'number' || pts[k] < 0 || pts[k] > 100) err(I, `points.${k} must be 0–100`);
+    });
+    if (!Object.values(pts).includes(100)) err(I, 'at least one call must score 100 (the correct call)');
+
+    // rage
+    V.CALL_IDS.forEach((c) => {
+      if (!inc.rage || !inc.rage[c]) warn(I, `no rage set for "${c}" (defaults to 0)`);
+    });
+
+    // verdict
+    if (!inc.verdict) err(I, 'missing verdict');
+    else ['headline', 'law', 'explanation'].forEach((k) => !inc.verdict[k] && err(I, `verdict.${k} missing`));
+
+    // format
+    if (inc.format === 'text') {
+      if (!Array.isArray(inc.text) || !inc.text.length) err(I, 'text incidents need text: [paragraphs]');
+    } else if (inc.format === 'replay') {
+      const r = inc.replay;
+      if (!r) return err(I, 'replay incidents need replay: {...}');
+      if (!(r.duration > 0)) err(I, 'replay.duration must be > 0');
+      ['x', 'y', 'w', 'h'].forEach((k) => typeof (r.view || {})[k] !== 'number' && err(I, `replay.view.${k} missing`));
+      const eids = new Set();
+      (r.entities || []).forEach((e) => {
+        if (eids.has(e.id)) err(I, `duplicate entity id ${e.id}`);
+        eids.add(e.id);
+        if (e.role !== 'ref' && !['home', 'away'].includes(e.side)) err(I, `entity ${e.id} needs side "home" or "away"`);
+        checkTrack(`${I} · ${e.id}`, e.track, r.duration);
+      });
+      checkTrack(`${I} · ball`, r.ball, r.duration);
+      (r.links || []).forEach((l) => {
+        if (!eids.has(l.a) || !eids.has(l.b)) err(I, `link refers to unknown entity ${l.a}/${l.b}`);
+      });
+      if (r.offsideCheck) {
+        const oc = r.offsideCheck;
+        if (typeof oc.t !== 'number') err(I, 'offsideCheck.t missing');
+        (oc.lines || []).forEach((ln) => {
+          if (!['defender', 'attacker', 'ignored'].includes(ln.kind)) err(I, `offside line kind "${ln.kind}" invalid`);
+        });
+        if (oc.zoom) {
+          const a1 = r.view.h / r.view.w;
+          const a2 = oc.zoom.h / oc.zoom.w;
+          if (Math.abs(a1 - a2) > 0.01) warn(I, `offsideCheck.zoom aspect (${a2.toFixed(3)}) should match view aspect (${a1.toFixed(3)}); h = ${(oc.zoom.w * a1).toFixed(2)}`);
+        }
+      }
+    } else {
+      err(I, 'format must be "replay" or "text"');
+    }
+  });
+  if (!errors) console.log(`  ✓ ${w.incidents.length} incidents OK`);
+}
+
+console.log(`\n${errors} error(s), ${warnings} warning(s)`);
+process.exit(errors ? 1 : 0);
