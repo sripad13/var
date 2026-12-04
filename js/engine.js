@@ -8,13 +8,9 @@
   const TIME_LIMIT = 20; // seconds per call
   const SPEED_BONUS = 50; // max bonus for an instant correct call
 
-  const CALLS = [
-    { id: 'penalty', label: 'Penalty', hint: 'Foul or handball in the box', key: '1' },
-    { id: 'red', label: 'Red card', hint: 'Sending-off offence', key: '2' },
-    { id: 'offside', label: 'Offside', hint: 'Offside offence — no goal', key: '3' },
-    { id: 'play-on', label: 'Play on', hint: 'No offence — let it stand', key: '4' },
-  ];
-  const CALL_IDS = CALLS.map((c) => c.id);
+  // Each incident brings its own question and 2–4 answers. `icon` only picks
+  // the little symbol drawn on the button.
+  const ICONS = ['goal', 'no-goal', 'penalty', 'red', 'yellow', 'offside', 'play-on'];
 
   const weeks = [];
   function addWeek(week) {
@@ -23,7 +19,7 @@
     weeks.sort((a, b) => (a.id < b.id ? 1 : -1));
   }
 
-  /** Score a call. points map: callId -> 0..100 (100 = correct, 1..99 = partial). */
+  /** Score a call. points map: option id -> 0..100 (100 = correct, 1..99 = partial). */
   function scoreCall(incident, callId, timeLeft) {
     const base = callId ? incident.points[callId] || 0 : 0;
     const t = Math.max(0, Math.min(TIME_LIMIT, timeLeft || 0));
@@ -99,8 +95,7 @@
     TIME_LIMIT,
     SPEED_BONUS,
     MAX_PER_INCIDENT,
-    CALLS,
-    CALL_IDS,
+    ICONS,
     weeks,
     addWeek,
     scoreCall,

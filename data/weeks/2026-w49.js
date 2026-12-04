@@ -65,12 +65,17 @@ VARRoom.addWeek({
           ],
         },
       },
-      points: { 'play-on': 100 },
+      question: 'Is Northvale #9 offside?',
+      options: [
+        { id: 'onside', label: 'Onside: goal stands', hint: 'Overturn the flag', icon: 'goal' },
+        { id: 'offside', label: 'Offside: no goal', hint: 'The flag was right', icon: 'offside' },
+        { id: 'too-close', label: 'Too close to overturn', hint: 'Stay with the on-field call', icon: 'no-goal' },
+      ],
+      points: { onside: 100 },
       rage: {
-        'play-on': { home: -10, away: 38 },
+        onside: { home: -10, away: 38 },
         offside: { home: 42, away: -8 },
-        penalty: { home: 12, away: 15 },
-        red: { home: 12, away: 15 },
+        'too-close': { home: 34, away: -5 },
       },
       verdict: {
         headline: 'Onside — the goal stands',
@@ -78,7 +83,7 @@ VARRoom.addWeek({
         explanation:
           'Only the head, body and feet count for offside. Arms do not, and the arm starts at the bottom of the armpit. ' +
           '#9’s arm is ahead of the second-last defender, but his shoulder and right foot are not. So he is level or behind, and onside. ' +
-          'VAR should overturn the flag and award the goal.',
+          'Offside is a matter of fact, so the “clear and obvious” threshold doesn’t apply. VAR should overturn the flag and award the goal.',
       },
     },
 
@@ -100,12 +105,17 @@ VARRoom.addWeek({
         'Contact point: upper arm, below the armpit',
         'No attacker had a clear run on goal',
       ],
-      points: { penalty: 100 },
+      question: 'Is this a handball penalty?',
+      options: [
+        { id: 'pen', label: 'Penalty', hint: 'Handball offence', icon: 'penalty' },
+        { id: 'pen-red', label: 'Penalty and red card', hint: 'Handball that denied a goal', icon: 'red' },
+        { id: 'corner', label: 'No handball', hint: 'The corner stands', icon: 'play-on' },
+      ],
+      points: { pen: 100, 'pen-red': 40 },
       rage: {
-        penalty: { home: 40, away: -10 },
-        'play-on': { home: -5, away: 34 },
-        red: { home: 55, away: 5 },
-        offside: { home: 12, away: 20 },
+        pen: { home: 40, away: -10 },
+        'pen-red': { home: 60, away: -10 },
+        corner: { home: -5, away: 34 },
       },
       verdict: {
         headline: 'Penalty to Fenwick',
@@ -150,12 +160,17 @@ VARRoom.addWeek({
           [2.3, 'The ball runs through to the keeper'],
         ],
       },
-      points: { 'play-on': 100 },
+      question: 'Should the penalty stand?',
+      options: [
+        { id: 'stands', label: 'Penalty stands', hint: 'Foul by Kingsmere #4', icon: 'penalty' },
+        { id: 'sim', label: 'No penalty, yellow for #11', hint: 'Simulation', icon: 'yellow' },
+        { id: 'no-pen', label: 'No penalty, no card', hint: 'Just a fall', icon: 'play-on' },
+      ],
+      points: { sim: 100, 'no-pen': 50 },
       rage: {
-        'play-on': { home: -10, away: 36 },
-        penalty: { home: 40, away: -10 },
-        red: { home: 60, away: 0 },
-        offside: { home: 18, away: 18 },
+        stands: { home: 40, away: -10 },
+        sim: { home: -10, away: 40 },
+        'no-pen': { home: -5, away: 30 },
       },
       verdict: {
         headline: 'No penalty — simulation',
@@ -199,12 +214,19 @@ VARRoom.addWeek({
           [2.75, '#10 goes down, 24 m out and central'],
         ],
       },
-      points: { red: 100 },
+      question: 'What should Eastbrook #5 get?',
+      options: [
+        { id: 'yellow', label: 'Yellow card', hint: 'Keep the on-field call', icon: 'yellow' },
+        { id: 'red', label: 'Red card', hint: 'Denying an obvious goal-scoring chance', icon: 'red' },
+        { id: 'pen-red', label: 'Penalty and red card', hint: 'Foul in the box', icon: 'penalty' },
+        { id: 'no-foul', label: 'No foul', hint: 'Play on', icon: 'play-on' },
+      ],
+      points: { red: 100, 'pen-red': 40 },
       rage: {
+        yellow: { home: 0, away: 35 },
         red: { home: 45, away: -10 },
-        'play-on': { home: 0, away: 40 },
-        penalty: { home: 55, away: 5 },
-        offside: { home: 10, away: 40 },
+        'pen-red': { home: 60, away: -5 },
+        'no-foul': { home: -5, away: 45 },
       },
       verdict: {
         headline: 'Red card — DOGSO',
@@ -235,12 +257,17 @@ VARRoom.addWeek({
         '#19 stood in the keeper’s line of sight',
         'The keeper’s reaction was visibly delayed',
       ],
+      question: 'Should the goal stand?',
+      options: [
+        { id: 'goal', label: 'Goal stands', hint: '#19 didn’t touch the ball', icon: 'goal' },
+        { id: 'offside', label: 'Offside: no goal', hint: '#19 blocked the keeper’s view', icon: 'offside' },
+        { id: 'foul', label: 'Foul on the keeper: no goal', hint: 'Free kick to Thornbury', icon: 'no-goal' },
+      ],
       points: { offside: 100 },
       rage: {
+        goal: { home: 40, away: -10 },
         offside: { home: -10, away: 42 },
-        'play-on': { home: 40, away: -10 },
-        penalty: { home: 30, away: 25 },
-        red: { home: 30, away: 30 },
+        foul: { home: -5, away: 40 },
       },
       verdict: {
         headline: 'Offside — no goal',

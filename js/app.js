@@ -81,10 +81,10 @@
         </div>
         <div class="how">
           <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
-          <div><b>2 · Call it</b><span>Penalty, red card, offside or play on. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
+          <div><b>2 · Call it</b><span>Answer the VAR question: goal or no goal, penalty or not, yellow or red. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
           <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
         </div>
-        <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> make a call · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
+        <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> pick an answer · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
       </section>`;
     document.getElementById('week').onchange = (e) => intro(e.target.value);
     document.getElementById('start').onclick = () => startWeek(week, !!prev);
@@ -170,12 +170,15 @@
         <div class="media">${media}</div>
       </section>
       <section class="decide" id="decide">
+        <h3 class="question">${esc(inc.question)}</h3>
         <div class="timer"><div class="bar" id="tbar"></div><span id="tnum">${V.TIME_LIMIT.toFixed(1)}</span></div>
-        <div class="calls">
-          ${V.CALLS.map(
-            (c) => `<button class="call call-${c.id}" data-call="${c.id}">
-              <kbd>${c.key}</kbd><b>${c.label}</b><small>${c.hint}</small></button>`
-          ).join('')}
+        <div class="calls" style="--n:${inc.options.length}">
+          ${inc.options
+            .map(
+              (o, i) => `<button class="call ico-${esc(o.icon || 'play-on')}" data-call="${esc(o.id)}">
+              <kbd>${i + 1}</kbd><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`
+            )
+            .join('')}
         </div>
       </section>
       <section class="rage" id="rage">
@@ -204,8 +207,8 @@
 
     setKeys((e) => {
       if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-      const c = V.CALLS.find((x) => x.key === e.key);
-      if (c && !S.decided) {
+      const c = inc.options[parseInt(e.key, 10) - 1];
+      if (/^[1-9]$/.test(e.key) && c && !S.decided) {
         e.preventDefault();
         decide(c.id);
         return;
@@ -286,8 +289,9 @@
   function reveal(inc, callId, score, deltas) {
     const decideEl = document.getElementById('decide');
     const correctIds = Object.keys(inc.points).filter((k) => inc.points[k] === 100);
-    const correctLabels = correctIds.map((id) => V.CALLS.find((c) => c.id === id).label).join(' / ');
-    const yours = callId ? V.CALLS.find((c) => c.id === callId).label : 'No call. Time ran out';
+    const label = (id) => (inc.options.find((o) => o.id === id) || { label: id }).label;
+    const correctLabels = correctIds.map(label).join(' / ');
+    const yours = callId ? label(callId) : 'No call. Time ran out';
     const cls = score.correct ? 'ok' : score.partial ? 'part' : 'bad';
     const stamp = score.correct ? 'CORRECT' : score.partial ? 'PARTLY RIGHT' : score.timedOut ? 'TOO SLOW' : 'WRONG CALL';
 
@@ -325,6 +329,10 @@
     // re-render HUD for the score/pips
     app.querySelector('.hud').outerHTML = hud();
 
+    app.querySelectorAll('.call').forEach((b) => {
+      b.disabled = true;
+      b.classList.toggle('picked', b.dataset.call === callId);
+    });
     if (pitch && inc.replay.offsideCheck) {
       pitch.showLines(true);
     }
@@ -386,7 +394,8 @@
           ${S.results
             .map((r, i) => {
               const inc = week.incidents[i];
-              const yours = r.call ? V.CALLS.find((c) => c.id === r.call).label : 'No call';
+              const opt = r.call && inc.options.find((o) => o.id === r.call);
+              const yours = opt ? opt.label : 'No call';
               const cls = r.score.correct ? 'ok' : r.score.partial ? 'part' : 'bad';
               return `<div class="row ${cls}"><span class="t">${esc(inc.title)}</span>
                 <span class="y">${esc(yours)}</span><span class="p">+${r.score.total}</span></div>`;

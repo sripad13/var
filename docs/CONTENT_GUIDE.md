@@ -4,7 +4,7 @@ Each gameweek is one data file. The game code never changes week to week.
 
 ## The Monday workflow
 
-1. Pick the 5 incidents people argued about most this weekend. Look for a mix: one offside, one handball or penalty shout, one red-card call, and at least one where **play on** is right.
+1. Pick the 5 incidents people argued about most this weekend. Look for a mix: an offside, a handball or penalty shout, a red-card call, and at least one where the on-field call was right.
 2. Copy last week's file to `data/weeks/<year>-w<NN>.js` (ISO week number, for example `2026-w50.js`).
 3. For each incident, decide the format:
    - **replay**: a top-down animation you key-frame by hand (about 10 minutes for each incident once you're used to it). Best for offsides, through balls and anything about positions.
@@ -45,18 +45,25 @@ Pick kit colours that read well on green grass. For a dark kit, add `trim: '#e5e
   onField: 'Goal disallowed. Flag up.',      // what the referee gave on the day
   brief: 'Optional hint shown under the replay.',
 
-  // scoring: call id -> points (100 = correct; 1–99 = partial credit)
-  // call ids: 'penalty', 'red', 'offside', 'play-on'
-  points: { 'play-on': 100 },
+  // the VAR question, and 2–4 answers written for THIS incident
+  question: 'Is Northvale #9 offside?',
+  options: [
+    // icon: goal | no-goal | penalty | red | yellow | offside | play-on
+    { id: 'onside',    label: 'Onside: goal stands',  hint: 'Overturn the flag', icon: 'goal' },
+    { id: 'offside',   label: 'Offside: no goal',     hint: 'The flag was right', icon: 'offside' },
+    { id: 'too-close', label: 'Too close to overturn', hint: 'Stay with the on-field call', icon: 'no-goal' },
+  ],
 
-  // fan rage: how much each fanbase's meter moves for each call.
+  // scoring: option id -> points (100 = correct; 1–99 = partial credit; missing = 0)
+  points: { onside: 100 },
+
+  // fan rage: how much each fanbase's meter moves for each answer.
   // Positive = angrier, negative = relief. Roughly 30–45 for "a call against us",
   // 50+ for an absurd call against us, -5 to -10 for relief.
   rage: {
-    'play-on': { home: -10, away: 38 },
-    offside:   { home: 42, away: -8 },
-    penalty:   { home: 12, away: 15 },
-    red:       { home: 12, away: 15 },
+    onside:      { home: -10, away: 38 },
+    offside:     { home: 42, away: -8 },
+    'too-close': { home: 34, away: -5 },
   },
 
   verdict: {
@@ -67,11 +74,13 @@ Pick kit colours that read well on green grass. For a dark kit, add `trim: '#e5e
 }
 ```
 
-### Calls that need two answers
+### Writing good questions and answers
 
-The four buttons are the main decision. When the Laws call for two things (for example a penalty **and** a red card for a handball that denies a goal), give both buttons full marks:
-`points: { penalty: 100, red: 100 }`, and explain both in the verdict.
-Use partial credit (such as `50`) for a call that is nearly right, such as a penalty given for a foul that was actually just outside the box.
+- Ask the question VAR is actually checking: "Is #9 offside?", "Should the penalty stand?", "Yellow or red?"
+- Every answer should be something a fan would honestly argue for. Use real alternatives, not filler: the on-field call, the overturn, and the tempting wrong answer (such as "Penalty and red card" when the foul was outside the box).
+- Combined outcomes are a single answer, for example `Penalty and red card` or `No penalty, yellow for #11`.
+- Use partial credit for an answer that is nearly right, such as the right card but the wrong restart: `points: { red: 100, 'pen-red': 40 }`.
+- Keep labels short enough to fit on a phone, and put the reason in `hint`.
 
 ### Text format
 

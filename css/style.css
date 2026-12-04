@@ -152,7 +152,7 @@ select {
 .timer .bar.hot { background: linear-gradient(90deg, rgba(244, 63, 94, 0.55), rgba(244, 63, 94, 0.2)); animation: pulse 0.6s infinite alternate; }
 @keyframes pulse { to { opacity: 0.65; } }
 .timer span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 700 16px var(--mono); }
-.calls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.calls { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; }
 .call {
   position: relative;
   text-align: left;
@@ -170,14 +170,23 @@ select {
 .call b { display: block; font-size: 17px; margin: 18px 0 2px; }
 .call small { color: var(--muted); font-size: 12px; }
 .call::before { content: ''; position: absolute; left: 14px; top: 14px; width: 18px; height: 18px; border-radius: 4px; background: var(--k); }
-.call-penalty { --k: #f8fafc; }
-.call-penalty::before { border-radius: 50%; width: 12px; height: 12px; top: 17px; left: 17px; box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.25); }
-.call-red { --k: #ef4444; }
-.call-red::before { width: 13px; height: 18px; border-radius: 2px; }
-.call-offside { --k: #facc15; }
-.call-offside::before { width: 16px; height: 12px; border-radius: 1px; background: linear-gradient(135deg, #facc15 50%, #ef4444 50%); }
-.call-play-on { --k: #22c55e; }
-.call-play-on::before { width: 0; height: 0; border-radius: 0; background: none; border-left: 14px solid #22c55e; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.ico-penalty { --k: #f8fafc; }
+.ico-penalty::before { border-radius: 50%; width: 12px; height: 12px; top: 17px; left: 17px; box-shadow: 0 0 0 3px rgba(248, 250, 252, 0.25); }
+.ico-red { --k: #ef4444; }
+.ico-red::before { width: 13px; height: 18px; border-radius: 2px; }
+.ico-yellow { --k: #facc15; }
+.ico-yellow::before { width: 13px; height: 18px; border-radius: 2px; }
+.ico-offside { --k: #facc15; }
+.ico-offside::before { width: 16px; height: 12px; border-radius: 1px; background: linear-gradient(135deg, #facc15 50%, #ef4444 50%); }
+.ico-play-on { --k: #22c55e; }
+.ico-play-on::before { width: 0; height: 0; border-radius: 0; background: none; border-left: 14px solid #22c55e; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+.ico-goal { --k: #22c55e; }
+.ico-goal::before { content: '✓'; background: none; color: #22c55e; font: 900 20px/18px var(--sans); }
+.ico-no-goal { --k: #f43f5e; }
+.ico-no-goal::before { content: '✕'; background: none; color: #f43f5e; font: 900 18px/18px var(--sans); }
+.call:disabled { cursor: default; opacity: 0.45; transform: none; }
+.call.picked { opacity: 1; border-color: var(--k); background: color-mix(in srgb, var(--k) 14%, var(--panel-2)); }
+.question { font-size: 20px; margin: 4px 2px 10px; }
 
 /* verdict */
 .verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; position: relative; overflow: hidden; }
@@ -233,7 +242,9 @@ select {
 
 @media (max-width: 720px) {
   .how { grid-template-columns: 1fr; }
-  .calls { grid-template-columns: 1fr 1fr; }
+  .calls { grid-template-columns: 1fr; }
+  .call b { margin: 0 0 2px 30px; }
+  .call small { margin-left: 30px; display: block; }
   .results { grid-template-columns: 1fr; }
   .rage-row { grid-template-columns: 120px 1fr 24px 38px; }
   .v-main { grid-template-columns: 1fr 1fr; }

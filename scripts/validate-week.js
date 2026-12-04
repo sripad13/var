@@ -83,18 +83,31 @@ for (const file of files) {
     ['title', 'onField'].forEach((k) => !inc[k] && err(I, `missing ${k}`));
     if (!inc.match || !w.clubs[inc.match.home] || !w.clubs[inc.match.away]) err(I, 'match.home / match.away must be club ids from clubs');
 
+    // question + answers
+    if (!inc.question) err(I, 'missing question (e.g. "Is #9 offside?")');
+    const opts = inc.options || [];
+    if (opts.length < 2 || opts.length > 4) err(I, `needs 2–4 options (has ${opts.length})`);
+    const oids = new Set();
+    opts.forEach((o, k) => {
+      if (!o.id || !o.label) err(I, `option ${k + 1} needs id and label`);
+      if (oids.has(o.id)) err(I, `duplicate option id "${o.id}"`);
+      oids.add(o.id);
+      if (o.icon && !V.ICONS.includes(o.icon)) err(I, `option "${o.id}" icon must be one of ${V.ICONS.join(', ')}`);
+    });
+
     // scoring
     const pts = inc.points || {};
     Object.keys(pts).forEach((k) => {
-      if (!V.CALL_IDS.includes(k)) err(I, `points has unknown call "${k}" (use ${V.CALL_IDS.join(', ')})`);
+      if (!oids.has(k)) err(I, `points has "${k}", which is not an option id`);
       if (typeof pts[k] !== 'number' || pts[k] < 0 || pts[k] > 100) err(I, `points.${k} must be 0–100`);
     });
-    if (!Object.values(pts).includes(100)) err(I, 'at least one call must score 100 (the correct call)');
+    if (!Object.values(pts).includes(100)) err(I, 'at least one option must score 100 (the correct answer)');
 
     // rage
-    V.CALL_IDS.forEach((c) => {
+    oids.forEach((c) => {
       if (!inc.rage || !inc.rage[c]) warn(I, `no rage set for "${c}" (defaults to 0)`);
     });
+    Object.keys(inc.rage || {}).forEach((k) => !oids.has(k) && err(I, `rage has "${k}", which is not an option id`));
 
     // verdict
     if (!inc.verdict) err(I, 'missing verdict');
