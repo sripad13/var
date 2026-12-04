@@ -10,7 +10,7 @@ Each gameweek is one data file. The game code never changes week to week.
    - **replay**: a top-down animation you key-frame by hand (about 10 minutes for each incident once you're used to it). Best for offsides, through balls and anything about positions.
    - **text**: a written match report plus a short list of key facts. Best for handballs, contact you can't see from above, and off-the-ball incidents.
 4. Write the verdict straight from the Laws of the Game (theifab.com). Name the Law and section, and explain it in plain words.
-5. Add one `<script src="data/weeks/<file>.js"></script>` line in `index.html`, above `js/app.js`.
+5. Add one `<script src="data/weeks/<file>.js?v=dev"></script>` line in `index.html`, above `js/app.js`. Keep the `?v=dev`: the deploy swaps it for the commit id so players never get a stale copy.
 6. Run `npm run validate`, then open `index.html` and play the week once yourself.
 7. Commit and push. GitHub Pages serves the new week straight away.
 
