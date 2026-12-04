@@ -176,6 +176,7 @@
     const home = S.week.clubs[inc.match.home];
     const away = S.week.clubs[inc.match.away];
     const isReplay = inc.format === 'replay';
+    const opts = V.shuffle(inc.options, inc.id);
     const media = isReplay
       ? `<div class="screen"><canvas id="pitch" aria-label="Top-down replay of the incident"></canvas>
            <div class="caption" id="caption"></div></div>
@@ -188,7 +189,7 @@
          </div>
          ${inc.brief ? `<p class="brief">${esc(inc.brief)}</p>` : ''}`
       : `<div class="report">
-           <div class="report-head">MATCH REPORT · ${esc(inc.match.minute)}'</div>
+           <div class="report-head">MATCH REPORT · ${esc(inc.match.minute)}${/^\d/.test(inc.match.minute) ? "'" : ''}</div>
            ${inc.text.map((p) => `<p>${esc(p)}</p>`).join('')}
            ${inc.facts ? `<ul class="facts">${inc.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
          </div>`;
@@ -197,8 +198,8 @@
       ${hud()}
       <section class="incident">
         <div class="match">
-          ${clubChip(home)} <span class="sc">${esc(inc.match.score)}</span> ${clubChip(away)}
-          <span class="min">${esc(inc.match.minute)}'</span>
+          ${clubChip(home)} <span class="sc">${inc.match.score ? esc(inc.match.score) : 'v'}</span> ${clubChip(away)}
+          <span class="min">${esc(inc.match.minute)}${/^\d/.test(inc.match.minute) ? "'" : ''}</span>
           <span class="num">Incident ${S.idx + 1}/${S.week.incidents.length}</span>
         </div>
         <h2>${esc(inc.title)}</h2>
@@ -208,8 +209,8 @@
       <section class="decide" id="decide">
         <h3 class="question">${esc(inc.question)}</h3>
         <div class="timer"><div class="bar" id="tbar"></div><span id="tnum">${V.TIME_LIMIT.toFixed(1)}</span></div>
-        <div class="calls" style="--n:${inc.options.length}">
-          ${inc.options
+        <div class="calls" style="--n:${opts.length}">
+          ${opts
             .map(
               (o, i) => `<button class="call ico-${esc(o.icon || 'play-on')}" data-call="${esc(o.id)}">
               <kbd>${i + 1}</kbd><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`
@@ -243,7 +244,7 @@
 
     setKeys((e) => {
       if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-      const c = inc.options[parseInt(e.key, 10) - 1];
+      const c = opts[parseInt(e.key, 10) - 1];
       if (/^[1-9]$/.test(e.key) && c && !S.decided) {
         e.preventDefault();
         decide(c.id);

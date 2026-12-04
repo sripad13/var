@@ -22,6 +22,19 @@
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   }
+  // Deterministic shuffle so the answer order is the same for everyone, and the
+  // correct answer is not always the first button.
+  function shuffle(arr, seed) {
+    let h = 2166136261;
+    for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+      const j = h % (i + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
   function todayId() {
     return fmtDate(new Date());
   }
@@ -107,6 +120,7 @@
     addPuzzle,
     fmtDate,
     todayId,
+    shuffle,
     scoreCall,
     rageFor,
     quip,
