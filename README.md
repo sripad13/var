@@ -19,7 +19,7 @@ Opening `index.html` directly also works.
 
 ### Deploy on GitHub Pages
 
-Go to Settings → Pages → Deploy from a branch → `main` / root. The game is then live at `https://<user>.github.io/var/`.
+Go to Settings → Pages → Deploy from a branch → `main` / root. It is live at **https://var.thesportzine.com** (the `CNAME` file keeps the custom domain).
 
 ## Scripts
 
