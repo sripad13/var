@@ -93,14 +93,14 @@
         <div class="monitor">
           <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
           <h1>VAR <em>ROOM</em></h1>
-          <p class="tag">One puzzle a day: real incidents from the weekend, 20 seconds each. You make the call.</p>
+          <p class="tag">One puzzle a day: real incidents from the weekend, 30 seconds each. You make the call.</p>
           ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}
           ${main}
           <p class="stats">Played ${st.played} · Streak ${st.streak}</p>
         </div>
         <div class="how">
           <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
-          <div><b>2 · Call it</b><span>Answer the question VAR is checking. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
+          <div><b>2 · Call it</b><span>Answer the question VAR is checking. You have 30 seconds, and faster correct answers earn bonus points.</span></div>
           <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
         </div>
         ${archive ? `<div class="archive-wrap"><h3>Past puzzles</h3><ul class="archive">${archive}</ul></div>` : ''}
@@ -170,8 +170,66 @@
       .join('');
   }
 
+  function decideHTML(inc, opts, shown) {
+    if (!shown) {
+      return `<div class="reveal-box">
+          <p>Read the report, then reveal the question. The ${V.TIME_LIMIT}-second clock starts when you do.</p>
+          <button class="btn primary big" id="reveal">Reveal question</button>
+        </div>`;
+    }
+    return `<h3 class="question">${esc(inc.question)}</h3>
+        <div class="timer"><div class="bar" id="tbar"></div><span id="tnum">${V.TIME_LIMIT.toFixed(1)}</span></div>
+        <div class="calls" style="--n:${opts.length}">
+          ${opts
+            .map(
+              (o, i) => `<button class="call ico-${esc(o.icon || 'play-on')}" data-call="${esc(o.id)}">
+              <kbd>${i + 1}</kbd><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`
+            )
+            .join('')}
+        </div>`;
+  }
+
+  // Starts the clock and wires the answer buttons and number keys.
+  function startRound(inc, opts) {
+    S.decided = false;
+    S.deadline = performance.now() + V.TIME_LIMIT * 1000;
+    app.querySelectorAll('.call').forEach((b) => (b.onclick = () => decide(b.dataset.call)));
+    const tbar = document.getElementById('tbar');
+    const tnum = document.getElementById('tnum');
+    const tick = () => {
+      const left = Math.max(0, (S.deadline - performance.now()) / 1000);
+      tbar.style.transform = `scaleX(${left / V.TIME_LIMIT})`;
+      tbar.classList.toggle('hot', left <= 5);
+      tnum.textContent = left.toFixed(1);
+      if (left <= 0) return decide(null);
+      timerRaf = requestAnimationFrame(tick);
+    };
+    cancelAnimationFrame(timerRaf);
+    timerRaf = requestAnimationFrame(tick);
+    setKeys((e) => {
+      if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+      const c = opts[parseInt(e.key, 10) - 1];
+      if (/^[1-9]$/.test(e.key) && c && !S.decided) {
+        e.preventDefault();
+        decide(c.id);
+        return;
+      }
+      replayKeys(e, inc);
+    });
+  }
+
+  // For detailed incidents: the question and clock appear only after the reveal click.
+  function bindReveal(inc, opts) {
+    setKeys((e) => replayKeys(e, inc));
+    document.getElementById('reveal').onclick = () => {
+      document.getElementById('decide').innerHTML = decideHTML(inc, opts, true);
+      startRound(inc, opts);
+    };
+  }
+
   function showIncident() {
     teardown();
+    S.decided = false;
     const inc = S.week.incidents[S.idx];
     const home = S.week.clubs[inc.match.home];
     const away = S.week.clubs[inc.match.away];
@@ -206,52 +264,15 @@
         <div class="onfield"><span>ON-FIELD</span>${esc(inc.onField)}</div>
         <div class="media">${media}</div>
       </section>
-      <section class="decide" id="decide">
-        <h3 class="question">${esc(inc.question)}</h3>
-        <div class="timer"><div class="bar" id="tbar"></div><span id="tnum">${V.TIME_LIMIT.toFixed(1)}</span></div>
-        <div class="calls" style="--n:${opts.length}">
-          ${opts
-            .map(
-              (o, i) => `<button class="call ico-${esc(o.icon || 'play-on')}" data-call="${esc(o.id)}">
-              <kbd>${i + 1}</kbd><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`
-            )
-            .join('')}
-        </div>
-      </section>
+      <section class="decide" id="decide">${decideHTML(inc, opts, !inc.reveal)}</section>
       <section class="rage" id="rage">
         <div class="rage-title">FAN RAGE</div>
         ${rageBars(inc)}
       </section>`;
 
     if (isReplay) setupReplay(inc);
-
-    app.querySelectorAll('.call').forEach((b) => (b.onclick = () => decide(b.dataset.call)));
-
-    const started = performance.now();
-    S.deadline = started + V.TIME_LIMIT * 1000;
-    S.decided = false;
-    const tbar = document.getElementById('tbar');
-    const tnum = document.getElementById('tnum');
-    const tick = () => {
-      const left = Math.max(0, (S.deadline - performance.now()) / 1000);
-      tbar.style.transform = `scaleX(${left / V.TIME_LIMIT})`;
-      tbar.classList.toggle('hot', left <= 5);
-      tnum.textContent = left.toFixed(1);
-      if (left <= 0) return decide(null);
-      timerRaf = requestAnimationFrame(tick);
-    };
-    timerRaf = requestAnimationFrame(tick);
-
-    setKeys((e) => {
-      if (e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
-      const c = opts[parseInt(e.key, 10) - 1];
-      if (/^[1-9]$/.test(e.key) && c && !S.decided) {
-        e.preventDefault();
-        decide(c.id);
-        return;
-      }
-      replayKeys(e, inc);
-    });
+    if (inc.reveal) bindReveal(inc, opts);
+    else startRound(inc, opts);
     app.scrollIntoView({ block: 'start' });
   }
 

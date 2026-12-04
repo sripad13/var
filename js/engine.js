@@ -5,7 +5,7 @@
 (function (g) {
   'use strict';
 
-  const TIME_LIMIT = 20; // seconds per call
+  const TIME_LIMIT = 30; // seconds per question
   const SPEED_BONUS = 50; // max bonus for an instant correct call
 
   // Each incident brings its own question and 2–4 answers. `icon` only picks

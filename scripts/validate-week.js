@@ -103,6 +103,11 @@ for (const file of files) {
     });
     if (!Object.values(pts).includes(100)) err(I, 'at least one option must score 100 (the correct answer)');
 
+    // crispness: a question should read at a glance
+    if (inc.question && inc.question.length > 40) warn(I, `question is ${inc.question.length} characters; aim for 40 or fewer`);
+    opts.forEach((o) => o.label && o.label.length > 26 && warn(I, `answer "${o.label}" is ${o.label.length} characters; aim for 26 or fewer`));
+    if (inc.reveal !== undefined && typeof inc.reveal !== 'boolean') err(I, 'reveal must be true or false');
+
     // rage
     oids.forEach((c) => {
       if (!inc.rage || !inc.rage[c]) warn(I, `no rage set for "${c}" (defaults to 0)`);

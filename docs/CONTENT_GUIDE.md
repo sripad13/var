@@ -80,6 +80,9 @@ Pick kit colours that read well on green grass. For a dark kit, add `trim: '#e5e
 
 ### Writing good questions and answers
 
+- Keep the question under about 40 characters and each answer under about 26, so it reads at a glance. The validator warns when these are exceeded.
+- Set `reveal: true` on any incident that needs a detailed report. The player reads the report first, then clicks *Reveal question*, and the 30-second clock starts on that click. Short incidents, such as a replay where the question is obvious, can leave `reveal` out and start the clock immediately.
+
 - Ask the question VAR is actually checking: "Is #9 offside?", "Should the penalty stand?", "Yellow or red?"
 - Every answer should be something a fan would honestly argue for. Use real alternatives, not filler: the on-field call, the overturn, and the tempting wrong answer (such as "Penalty and red card" when the foul was outside the box).
 - Combined outcomes are a single answer, for example `Penalty and red card` or `No penalty, yellow for #11`.
@@ -141,5 +144,5 @@ Tips:
 
 - Key-frame only the moments that matter (the pass, the touch, the contact). The game fills in the movement between them.
 - Keep the ball about 0.8 m in front of whoever is dribbling, so it looks like it's at their feet.
-- Keep replays under 4 seconds. The player only has 20 seconds in total.
+- Keep replays under 4 seconds. The player has 30 seconds to answer each question.
 - The validator warns about anything off the pitch, keyframes out of order, and a zoom whose aspect ratio doesn't match the view.

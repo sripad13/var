@@ -1,6 +1,6 @@
 # VAR Room: you make the call
 
-Every week brings the 5 most controversial incidents from the real gameweek. Each one is a top-down animated replay or a written match report, and you have **20 seconds** to answer the question VAR is checking: *Is he offside? Should the penalty stand? Yellow or red?* Each incident comes with its own answers.
+Every week brings the 5 most controversial incidents from the real gameweek. Each one is a top-down animated replay or a written match report, and you have **30 seconds** to answer the question VAR is checking. Some incidents show the question only after you click *Reveal question*, and the clock starts then.
 
 - **Scored against the Laws of the Game.** A correct call is worth 100 points, plus up to 50 for speed. After each call you see the Law it hinges on and the reasoning.
 - **Fan rage meter.** Every call goes against someone. Each fanbase's meter rises or falls with your decisions, and the end-of-week table shows who hates you most.
