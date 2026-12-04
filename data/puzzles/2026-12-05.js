@@ -1,9 +1,8 @@
 /* Daily puzzle: five real Premier League incidents from November 2026.
- * Ground truth = the Premier League's independent Key Match Incidents (KMI)
- * panel outcomes. Where press reporting disagrees with the panel, the panel's
- * verdict is used and the dissent is noted in the verdict text.
- * Teams are from match reports; scores and exact minutes were not confirmed
- * for every match, so the header shows "v" and omits them where unknown.
+ * Ground truth = the Laws of the Game (IFAB, 2026/27), applied to the facts
+ * reported in match coverage. The Premier League's KMI panel is NOT used.
+ * Where a fact is not fully reported, the verdict says so and the answer
+ * scoring allows partial credit where the Laws leave room for judgement.
  */
 VARRoom.addPuzzle({
   id: '2026-12-05',
@@ -49,12 +48,12 @@ VARRoom.addPuzzle({
         'no-pen': { home: 45, away: -10 },
       },
       verdict: {
-        headline: 'Penalty should have been given',
+        headline: 'Penalty',
         law: 'Law 11 — Offside, and Law 12 — Holding',
         explanation:
-          'A player in an offside position is only penalised once he becomes involved in active play. ' +
-          'Here Mendy’s holding came before Havertz was offside, so the chronology favours a penalty. ' +
-          'The Premier League’s KMI panel voted 5–0 that both the referee and VAR got it wrong.',
+          'Under the offside Law, an offside player is only penalised once he becomes involved in active play. ' +
+          'Where an offside player is fouled before that point, while moving towards the ball, the foul is the offence that gets penalised. ' +
+          'Holding in the box is a direct free kick, so it is a penalty. The reports do not say whether Havertz was already playing the ball, so this rests on the reported sequence.',
       },
     },
 
@@ -68,8 +67,8 @@ VARRoom.addPuzzle({
       reveal: true,
       question: 'What should the outcome be?',
       options: [
-        { id: 'pen-yellow', label: 'Penalty and yellow', icon: 'yellow' },
         { id: 'pen', label: 'Penalty only', icon: 'penalty' },
+        { id: 'pen-yellow', label: 'Penalty and yellow', icon: 'yellow' },
         { id: 'none', label: 'No penalty', icon: 'play-on' },
       ],
       text: [
@@ -81,18 +80,19 @@ VARRoom.addPuzzle({
         'Yirenkyi was challenging for the ball',
         'No penalty and no VAR intervention',
       ],
-      points: { 'pen-yellow': 100, pen: 50 },
+      points: { pen: 100, 'pen-yellow': 80 },
       rage: {
+        pen: { home: 40, away: -10 },
         'pen-yellow': { home: 40, away: -10 },
-        pen: { home: 30, away: -5 },
         none: { home: -10, away: 45 },
       },
       verdict: {
-        headline: 'Penalty and yellow card',
-        law: 'Law 12 — Holding and hair pulling (2026/27 guidance)',
+        headline: 'Penalty',
+        law: 'Law 12 — Holding an opponent, and the caution criteria',
         explanation:
-          'The panel said Tarkowski held Yirenkyi’s hair as the attacker challenged for the ball, which is punishable. ' +
-          'Under the hair-pulling guidance that means a penalty and a yellow card. The panel voted 5–0 that VAR should have intervened.',
+          'Holding an opponent is a direct free kick, and inside the penalty area that is a penalty. Pulling Yirenkyi’s hair while he challenged for the ball is holding. ' +
+          'A caution needs reckless or unsporting conduct, which means acting with disregard for the danger to the opponent. ' +
+          'The reports do not show how hard or how deliberate the pull was, so the yellow card is a judgement call. A penalty alone is the strongest reading of the Laws on these facts.',
       },
     },
 
@@ -117,22 +117,22 @@ VARRoom.addPuzzle({
       facts: [
         'Sent off in the first 13 minutes',
         'Professional foul on Isak',
-        'The FA overturned the red card',
-        'Panel: 5–0 that the red card was right',
+        'Isak had a heavy touch on the ball',
+        'The goalkeeper was likely to win the ball',
       ],
-      points: { red: 100 },
+      points: { yellow: 100 },
       rage: {
         red: { home: -10, away: 55 },
-        yellow: { home: 5, away: 15 },
+        yellow: { home: 0, away: 15 },
         'no-card': { home: 30, away: -5 },
       },
       verdict: {
-        headline: 'Red card: DOGSO',
+        headline: 'Yellow card',
         law: 'Law 12 — Denying an obvious goal-scoring opportunity',
         explanation:
-          'The KMI panel voted 5–0 that the referee and VAR were right to send Yoro off, even though the FA had overturned the card. ' +
-          'Keith Hackett, a former PGMOL head, argues the DOGSO criteria were not met because Isak had a heavy touch and the keeper would likely have reached the ball. ' +
-          'This one is contested, and the official panel is the answer used here.',
+          'A red card for denying an obvious goal-scoring opportunity needs the listed factors to point to a clear chance: distance to goal, the direction of play, the likelihood of keeping or gaining control of the ball, and the location and number of defenders and attackers. ' +
+          'Isak had a heavy touch, and the goalkeeper was likely to win the ball, so the chance was not clearly one that would be lost to the foul. ' +
+          'A professional foul that does not meet that test is a caution. This verdict rests on the match reports rather than footage.',
       },
     },
 
@@ -168,12 +168,12 @@ VARRoom.addPuzzle({
         'pen-yellow': { home: 50, away: -10 },
       },
       verdict: {
-        headline: 'No handball: play on',
+        headline: 'No handball',
         law: 'Law 12 — Handling the ball',
         explanation:
-          'A handball needs deliberate movement of the arm towards the ball, clear additional arm movement, or an arm position that makes the body unjustifiably bigger. ' +
-          'Here the arms were out from the body, but the review found them in a natural position with no deliberate movement, so play on. ' +
-          'This one is close, and reasonable people split on it.',
+          'The test is whether the hand or arm makes the body unnaturally bigger, meaning the position is not justified by the body movement for that situation. ' +
+          'Arms held out while he jumped to block a close header are a body movement made to meet the ball, so on the reported facts the position is justified. ' +
+          'Because the test is about the situation, this is a close call.',
       },
     },
 
@@ -210,11 +210,10 @@ VARRoom.addPuzzle({
       },
       verdict: {
         headline: 'Goal stands',
-        law: 'Law 12 — Handball and fouls',
+        law: 'Law 12 — Handling the ball, and Law 12 — Fouls',
         explanation:
-          'Timber did not move his arm towards the ball, and the ball hit him after the keeper’s punch, so there is no handball. ' +
-          'The review found no foul on the keeper. The open question is the challenge from Gabriel’s elbow: ' +
-          'a careless elbow that puts the keeper off is a foul, but reviewers did not act on it. The goal stands.',
+          'Timber did not move his arm towards the ball; it struck him after Donnarumma’s punch. The handball test needs the arm to make the body unnaturally bigger, and the reports do not show that. ' +
+          'Donnarumma’s punch was a fair attempt at the ball. Gabriel’s elbow on the keeper’s neck is the open question: careless contact is not punished, and reckless or excessive force is not shown on the reported facts. The goal stands.',
       },
     },
   ],
