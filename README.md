@@ -19,7 +19,7 @@ Opening `index.html` directly also works.
 
 ### Deploy on GitHub Pages
 
-Go to Settings → Pages → Deploy from a branch → `main` / root. It is live at **https://var.thesportzine.com** (the `CNAME` file keeps the custom domain).
+Every push to `main` is validated and deployed by `.github/workflows/pages.yml` (Settings → Pages → Source: GitHub Actions). A week file with errors blocks the deploy. It is live at **https://var.thesportzine.com** (the `CNAME` file keeps the custom domain).
 
 ## Scripts
 
