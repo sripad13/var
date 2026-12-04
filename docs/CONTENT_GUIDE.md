@@ -1,13 +1,17 @@
 # Weekly content guide
 
-Each gameweek is one data file. The game code never changes week to week.
+Each daily puzzle is one data file. The game code never changes from day to day.
 
-## The Monday workflow
+## Publishing a puzzle
 
-1. Pick the 5 incidents people argued about most this weekend. Look for a mix: an offside, a handball or penalty shout, a red-card call, and at least one where the on-field call was right.
-2. Copy last week's file to `data/weeks/<year>-w<NN>.js` (ISO week number, for example `2026-w50.js`).
+The game has one puzzle per date. Today's puzzle appears on the home screen; past puzzles stay in the archive.
+
+## The workflow
+
+1. Pick 2–5 incidents people argued about most this weekend. Look for a mix: an offside, a handball or penalty shout, a red-card call, and at least one where the on-field call was right.
+2. Copy last week's file to `data/puzzles/<YYYY-MM-DD>.js` (the date the puzzle goes live, for example `2026-12-12.js`).
 3. For each incident, decide the format:
-   - **replay**: a top-down animation you key-frame by hand (about 10 minutes for each incident once you're used to it). Best for offsides, through balls and anything about positions.
+   - **replay**: a top-down animation you key-frame by hand (about 10 minutes for each incident once you're used to it; use a text report when you can't verify positions). Best for offsides, through balls and anything about positions.
    - **text**: a written match report plus a short list of key facts. Best for handballs, contact you can't see from above, and off-the-ball incidents.
 4. Write the verdict straight from the Laws of the Game (theifab.com). Name the Law and section, and explain it in plain words.
 5. Add one `<script src="data/weeks/<file>.js?v=dev"></script>` line in `index.html`, above `js/app.js`. Keep the `?v=dev`: the deploy swaps it for the commit id so players never get a stale copy.
@@ -20,9 +24,9 @@ Each gameweek is one data file. The game code never changes week to week.
 
 ```js
 VARRoom.addWeek({
-  id: '2026-w50',             // must match the file name
-  title: 'Gameweek 15',
-  dates: '12–14 Dec 2026',
+  id: '2026-12-12',           // must match the file name (the puzzle date)
+  title: 'Arsenal 2–2 Manchester City',
+  dates: '29 Nov 2026',       // when the incidents happened
   sample: false,              // true shows the "sample week" notice
   clubs: {
     // id: { name, short, color (kit), gk (keeper kit), trim? (outline) }
@@ -38,7 +42,7 @@ Pick kit colours that read well on green grass. For a dark kit, add `trim: '#e5e
 
 ```js
 {
-  id: 'w50-1',
+  id: '2026-12-12-1',
   match: { home: 'NOR', away: 'HAR', minute: 88, score: '1–1' },
   title: 'Offside by an armpit?',            // the headline argument
   format: 'replay',                          // or 'text'

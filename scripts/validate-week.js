@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Checks every week file in data/weeks/ before it ships.
+/* Checks every puzzle file in data/puzzles/ before it ships.
  * Usage: node scripts/validate-week.js [path/to/week.js ...]
  */
 'use strict';
@@ -13,9 +13,9 @@ const V = require(path.join(root, 'js/engine.js'));
 const files = process.argv.slice(2).length
   ? process.argv.slice(2)
   : fs
-      .readdirSync(path.join(root, 'data/weeks'))
+      .readdirSync(path.join(root, 'data/puzzles'))
       .filter((f) => f.endsWith('.js'))
-      .map((f) => path.join(root, 'data/weeks', f));
+      .map((f) => path.join(root, 'data/puzzles', f));
 
 const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 let errors = 0;
@@ -49,30 +49,30 @@ function checkTrack(where, track, duration) {
 for (const file of files) {
   const rel = path.relative(root, file);
   console.log(`\n${rel}`);
-  const before = V.weeks.length;
+  const before = V.puzzles.length;
   try {
     vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
   } catch (e) {
     err(rel, `does not run: ${e.message}`);
     continue;
   }
-  if (V.weeks.length !== before + 1) {
-    err(rel, 'must call VARRoom.addWeek({...}) exactly once');
+  if (V.puzzles.length !== before + 1) {
+    err(rel, 'must call VARRoom.addPuzzle({...}) exactly once');
     continue;
   }
-  const week = V.weeks.find((w) => w.__file === undefined && (w.__file = rel));
+  const week = V.puzzles.find((w) => w.__file === undefined && (w.__file = rel));
   const w = week;
   const W = `week ${w.id}`;
 
-  if (!/^\d{4}-w\d{2}$/.test(w.id || '')) err(W, 'id must look like "2026-w49"');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(w.id || '')) err(W, 'id must be the puzzle date, like "2026-12-05"');
   if (path.basename(file, '.js') !== w.id) warn(W, `file name should be ${w.id}.js`);
-  if (!indexHtml.includes(`data/weeks/${path.basename(file)}`)) warn(W, `index.html has no <script> tag for ${path.basename(file)}`);
+  if (!indexHtml.includes(`data/puzzles/${path.basename(file)}`)) warn(W, `index.html has no <script> tag for ${path.basename(file)}`);
   ['title', 'dates'].forEach((k) => !w[k] && err(W, `missing ${k}`));
   if (!w.clubs || typeof w.clubs !== 'object') err(W, 'missing clubs');
   Object.entries(w.clubs || {}).forEach(([id, c]) => {
     ['name', 'color', 'gk'].forEach((k) => !c[k] && err(`club ${id}`, `missing ${k}`));
   });
-  if (!Array.isArray(w.incidents) || w.incidents.length !== 5) warn(W, `has ${w.incidents ? w.incidents.length : 0} incidents (the format expects 5)`);
+  if (!Array.isArray(w.incidents) || w.incidents.length < 2 || w.incidents.length > 5) err(W, `needs 2–5 incidents (has ${w.incidents ? w.incidents.length : 0})`);
 
   const ids = new Set();
   (w.incidents || []).forEach((inc, n) => {

@@ -4,7 +4,7 @@ Every week brings the 5 most controversial incidents from the real gameweek. Eac
 
 - **Scored against the Laws of the Game.** A correct call is worth 100 points, plus up to 50 for speed. After each call you see the Law it hinges on and the reasoning.
 - **Fan rage meter.** Every call goes against someone. Each fanbase's meter rises or falls with your decisions, and the end-of-week table shows who hates you most.
-- **New content every week, no new code.** A gameweek is a single data file (`data/weeks/2026-w49.js`). See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md).
+- **One puzzle a day, like Wordle.** Everyone gets the same puzzle on the same date, and your streak and past results are saved in your browser. Each puzzle is a single data file (`data/puzzles/2026-12-05.js`), with no code changes. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md).
 
 ## Run it
 
@@ -40,10 +40,10 @@ css/style.css
 js/engine.js          rules: calls, scoring, rage, ranks (no DOM; also used by the validator)
 js/pitch.js           canvas renderer for top-down replays + offside-line freeze
 js/app.js             screens: intro → 5 incidents → results
-data/weeks/*.js       one file per gameweek
+data/puzzles/*.js     one file per daily puzzle
 scripts/              validator + single-file builder
 ```
 
-The included week (`2026-w49`) is a **sample** with made-up clubs. It covers each format: an offside decided by an arm, a handball, simulation, DOGSO and a keeper screened in an offside position.
+Today's puzzle (`2026-12-05`) uses two real incidents from Arsenal 2–2 Manchester City (29 Nov 2026), written from match reporting. The fictional sample from the first build lives in `data/examples/` and isn't loaded.
 
-Results are saved per week in the browser (localStorage). Replaying a finished week counts as practice.
+Results are saved per puzzle in the browser (localStorage). Replaying a past puzzle from the archive doesn't change its saved score.

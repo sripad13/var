@@ -50,44 +50,80 @@
   }
 
   // ---------------------------------------------------------------- intro
-  function intro(weekId) {
-    teardown();
-    const week = V.weeks.find((w) => w.id === weekId) || V.weeks[0];
-    if (!week) {
-      app.innerHTML = '<p class="empty">No weeks loaded.</p>';
-      return;
+  function stats() {
+    let played = 0;
+    V.puzzles.forEach((p) => {
+      if (store.get('varroom:' + p.id)) played++;
+    });
+    let streak = 0;
+    const d = new Date();
+    if (!store.get('varroom:' + V.fmtDate(d))) d.setDate(d.getDate() - 1);
+    while (store.get('varroom:' + V.fmtDate(d))) {
+      streak++;
+      d.setDate(d.getDate() - 1);
     }
-    const prev = store.get('varroom:' + week.id);
-    const opts = V.weeks
-      .map((w) => `<option value="${esc(w.id)}" ${w.id === week.id ? 'selected' : ''}>${esc(w.title)} · ${esc(w.dates)}</option>`)
+    return { played, streak };
+  }
+
+  function intro() {
+    teardown();
+    const today = V.todayId();
+    const todays = V.puzzles.find((p) => p.id === today);
+    const todayRes = todays && store.get('varroom:' + today);
+    const st = stats();
+    let main;
+    if (!todays) {
+      main = '<p class="prev">No VAR Room today. The next puzzle lands on its date.</p>';
+    } else if (todayRes) {
+      main = `<div class="prev">Today: <b>${todayRes.total}</b> pts · ${esc(todayRes.rank)} · ${todayRes.grid}<br>Next puzzle tomorrow.</div>
+        <button class="btn primary big" id="share-today">Copy today’s result</button>`;
+    } else {
+      main = '<button class="btn primary big" id="play-today">Play today’s VAR Room</button>';
+    }
+    const archive = V.puzzles
+      .map((p) => {
+        const r = store.get('varroom:' + p.id);
+        return `<li><button class="btn ghost" data-id="${esc(p.id)}">${esc(p.dates || p.id)} · ${esc(p.title)}</button>${
+          r ? `<span class="arc-res">${r.grid} ${r.total} pts</span>` : ''
+        }</li>`;
+      })
       .join('');
     app.innerHTML = `
       <section class="intro">
         <div class="monitor">
           <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
           <h1>VAR <em>ROOM</em></h1>
-          <p class="tag">Five of the weekend's biggest arguments. 20 seconds each. You make the call.</p>
-          ${week.sample ? '<p class="sample">Sample week: the clubs and incidents are made up.</p>' : ''}
-          <div class="week-row">
-            <label for="week">Gameweek</label>
-            <select id="week">${opts}</select>
-          </div>
-          ${
-            prev
-              ? `<div class="prev">Your result for this week: <b>${prev.total}</b> pts · ${esc(prev.rank)} · ${prev.grid}</div>`
-              : ''
-          }
-          <button class="btn primary big" id="start">${prev ? 'Replay week (practice)' : 'Enter the VAR room'}</button>
+          <p class="tag">One puzzle a day: real incidents from the weekend, 20 seconds each. You make the call.</p>
+          ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}
+          ${main}
+          <p class="stats">Played ${st.played} · Streak ${st.streak}</p>
         </div>
         <div class="how">
           <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
-          <div><b>2 · Call it</b><span>Answer the VAR question: goal or no goal, penalty or not, yellow or red. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
+          <div><b>2 · Call it</b><span>Answer the question VAR is checking. You have 20 seconds, and faster correct calls earn bonus points.</span></div>
           <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
         </div>
+        ${archive ? `<div class="archive-wrap"><h3>Past puzzles</h3><ul class="archive">${archive}</ul></div>` : ''}
         <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> pick an answer · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
       </section>`;
-    document.getElementById('week').onchange = (e) => intro(e.target.value);
-    document.getElementById('start').onclick = () => startWeek(week, !!prev);
+    const play = document.getElementById('play-today');
+    if (play) play.onclick = () => startWeek(todays, false);
+    const sh = document.getElementById('share-today');
+    if (sh)
+      sh.onclick = async (e) => {
+        try {
+          await navigator.clipboard.writeText(todayRes.share || '');
+          e.currentTarget.textContent = 'Copied ✓';
+        } catch (err) {
+          e.currentTarget.textContent = 'Copy blocked: copy it from the results screen';
+        }
+      };
+    app.querySelectorAll('.archive button').forEach((btn) => {
+      btn.onclick = () => {
+        const p = V.puzzles.find((x) => x.id === btn.dataset.id);
+        startWeek(p, !!store.get('varroom:' + p.id));
+      };
+    });
   }
 
   // ---------------------------------------------------------------- game
@@ -367,13 +403,13 @@
       .filter((id) => week.incidents.some((i) => i.match.home === id || i.match.away === id))
       .sort((a, b) => S.rage[b] - S.rage[a]);
     const angriest = week.clubs[involved[0]];
-    if (!S.practice) store.set('varroom:' + week.id, { total: S.total, rank, grid, at: Date.now() });
 
     const share =
       `VAR Room · ${week.title}${week.sample ? ' (sample)' : ''}\n` +
       `${grid}  ${S.total} pts · ${rank}\n` +
       `Most furious: ${angriest.name} ${V.rageLevel(S.rage[involved[0]]).emoji}`;
 
+    if (!S.practice) store.set('varroom:' + week.id, { total: S.total, rank, grid, share, at: Date.now() });
     app.innerHTML = `
       ${hud()}
       <section class="results">
@@ -412,7 +448,7 @@
             .join('')}
         </div>
       </section>`;
-    document.getElementById('again').onclick = () => intro(week.id);
+    document.getElementById('again').onclick = () => intro();
     document.getElementById('share').onclick = async (e) => {
       const btn = e.currentTarget;
       try {

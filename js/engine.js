@@ -12,11 +12,18 @@
   // the little symbol drawn on the button.
   const ICONS = ['goal', 'no-goal', 'penalty', 'red', 'yellow', 'offside', 'play-on'];
 
-  const weeks = [];
-  function addWeek(week) {
-    weeks.push(week);
-    // Newest first: ids are ISO-week style strings like "2026-w49".
-    weeks.sort((a, b) => (a.id < b.id ? 1 : -1));
+  // One puzzle per local calendar day. Ids are YYYY-MM-DD and sort newest first.
+  const puzzles = [];
+  function addPuzzle(p) {
+    puzzles.push(p);
+    puzzles.sort((a, b) => (a.id < b.id ? 1 : -1));
+  }
+  function fmtDate(d) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function todayId() {
+    return fmtDate(new Date());
   }
 
   /** Score a call. points map: option id -> 0..100 (100 = correct, 1..99 = partial). */
@@ -96,8 +103,10 @@
     SPEED_BONUS,
     MAX_PER_INCIDENT,
     ICONS,
-    weeks,
-    addWeek,
+    puzzles,
+    addPuzzle,
+    fmtDate,
+    todayId,
     scoreCall,
     rageFor,
     quip,

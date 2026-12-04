@@ -3,7 +3,7 @@
  * talking points, add a <script> tag in index.html, and run `npm run validate`.
  * Schema: docs/CONTENT_GUIDE.md
  */
-VARRoom.addWeek({
+VARRoom.addPuzzle({
   id: '2026-w49',
   title: 'Gameweek 14',
   dates: '5–7 Dec 2026',
