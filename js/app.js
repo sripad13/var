@@ -380,6 +380,7 @@
               : ''
           }
         </div>
+        <div class="fans-slot" id="fans"></div>
         <div class="reaction">
           <div class="quote"><b>${esc(loudClub.name)} fans:</b> “${esc(V.quip(deltas[loud], r % 1))}”</div>
           ${
@@ -415,6 +416,14 @@
       }
       replayKeys(e, inc);
     });
+    if (callId && window.VARVotes && VARVotes.enabled) {
+      VARVotes.submit(S.week.id, inc.id, callId)
+        .then((rows) => {
+          const el = document.getElementById('fans');
+          if (el && rows) el.innerHTML = VARVotes.render(inc.options, callId, rows);
+        })
+        .catch(() => {});
+    }
     document.getElementById('decide').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
