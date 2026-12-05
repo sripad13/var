@@ -289,3 +289,28 @@ select {
 .board-list li.me { background: rgba(250, 204, 21, 0.2); }
 .board-list li.empty { display: block; color: var(--muted); }
 .board-list em { font-style: normal; font-weight: 700; }
+
+/* VAR log */
+.lg-head h1 { font-size: 28px; margin: 8px 0 6px; }
+.lg-head p { color: var(--muted); margin: 0 0 14px; }
+.lg-back { color: var(--blue); text-decoration: none; font-size: 13px; }
+.lg-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); position: sticky; top: 0; z-index: 2; }
+.lg-filters select { margin-left: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: inherit; }
+.lg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.lg-chips button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.lg-chips button.on { background: var(--accent); color: #0b1020; border-color: var(--accent); font-weight: 700; }
+.lg-check { color: var(--muted); font-size: 13px; }
+.lg-count { color: var(--muted); font-size: 13px; margin: 14px 2px 6px; }
+.lg-round h3 { margin: 18px 0 8px; }
+.lg-round h3 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 8px; }
+.lg-round h3 a { color: var(--blue); }
+.lg-round.missing p { color: var(--muted); margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.lg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lg-row { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.lg-row.over { border-color: var(--amber); }
+.lg-time { font: 600 12px var(--mono); color: var(--muted); }
+.lg-body b { display: block; font-weight: 600; }
+.lg-body small { color: var(--muted); }
+.lg-var { font-size: 12px; color: var(--muted); text-align: right; max-width: 190px; }
+.lg-var.over { color: var(--amber); font-weight: 600; }
+@media (max-width: 560px) { .lg-row { grid-template-columns: 62px 1fr; } .lg-var { grid-column: 2; text-align: left; max-width: none; } }
