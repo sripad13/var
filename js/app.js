@@ -427,6 +427,54 @@
     document.getElementById('decide').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  // ---------------------------------------------------------------- leaderboard
+  function boardRows(rows, mine, total) {
+    const list = rows.map((r) => {
+      const me = r.nickname === mine && r.total === total;
+      return `<li class="${me ? 'me' : ''}"><span>${r.rank}</span><b>${esc(r.nickname)}</b><em>${r.total}</em></li>`;
+    });
+    return list.join('') || '<li class="empty">No scores yet. Be the first.</li>';
+  }
+
+  function setupBoard(week, total) {
+    const slot = document.getElementById('board-slot');
+    if (!slot || !(window.VARBoard && VARBoard.enabled)) return;
+    slot.innerHTML = `<div class="board">
+        <h3>Today's leaderboard</h3>
+        <form id="nickform" class="nickform">
+          <input id="nick" maxlength="16" autocomplete="nickname" placeholder="Nickname, 3–16 letters or numbers" value="${esc(VARBoard.nickname())}">
+          <button class="btn primary" type="submit">Post my score</button>
+        </form>
+        <p class="board-msg" id="boardmsg"></p>
+        <ol class="board-list" id="boardlist"><li class="empty">Loading…</li></ol>
+      </div>`;
+    const list = document.getElementById('boardlist');
+    const msg = document.getElementById('boardmsg');
+    let mine = VARBoard.nickname();
+    const refresh = () =>
+      VARBoard.top(week.id)
+        .then((rows) => { list.innerHTML = boardRows(rows, mine, total); })
+        .catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
+
+    document.getElementById('nickform').onsubmit = (e) => {
+      e.preventDefault();
+      const nick = document.getElementById('nick').value.trim();
+      if (!/^[A-Za-z0-9 _]{3,16}$/.test(nick)) {
+        msg.textContent = 'Use 3–16 letters, numbers, spaces or underscores.';
+        return;
+      }
+      msg.textContent = 'Posting…';
+      mine = nick;
+      VARBoard.submit(week.id, nick, total)
+        .then((rank) => {
+          msg.textContent = `You are #${rank} on today's board.`;
+          return refresh();
+        })
+        .catch(() => { msg.textContent = 'Could not post. Try again later.'; });
+    };
+    refresh();
+  }
+
   // ---------------------------------------------------------------- results
   function results() {
     teardown();
@@ -463,6 +511,7 @@
           </div>
           <pre class="share" id="sharetext">${esc(share)}</pre>
         </div>
+        <div id="board-slot"></div>
         <div class="table">
           <h3>Your calls</h3>
           ${S.results
@@ -501,6 +550,7 @@
         btn.textContent = 'Selected: press Ctrl/Cmd+C';
       }
     };
+    if (!S.practice) setupBoard(week, S.total);
   }
 
   intro();

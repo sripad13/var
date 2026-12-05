@@ -278,3 +278,14 @@ select {
 .fan-bar i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 4px; background: #94a3b8; }
 .fan-bar.mine i::before { background: #facc15; }
 .fan-bar b { text-align: right; }
+
+.board { margin: 16px 0; padding: 14px; border-radius: 14px; background: rgba(15, 23, 42, 0.6); }
+.board h3 { margin: 0 0 10px; }
+.nickform { display: flex; gap: 8px; flex-wrap: wrap; }
+.nickform input { flex: 1 1 180px; padding: 10px 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: inherit; font: inherit; }
+.board-msg { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 8px 0; }
+.board-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.board-list li { display: grid; grid-template-columns: 36px 1fr auto; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(148, 163, 184, 0.08); }
+.board-list li.me { background: rgba(250, 204, 21, 0.2); }
+.board-list li.empty { display: block; color: var(--muted); }
+.board-list em { font-style: normal; font-weight: 700; }
