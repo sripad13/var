@@ -235,7 +235,11 @@
     const away = S.week.clubs[inc.match.away];
     const isReplay = inc.format === 'replay';
     const opts = V.shuffle(inc.options, inc.id);
-    const media = isReplay
+    const videoBlock = inc.media
+      ? `<figure class="clip"><video src="${esc(inc.media)}" controls playsinline muted preload="metadata" aria-label="Schematic replay of the incident"></video>
+           <figcaption>Schematic replay drawn from the match reports. Not to scale, and player positions are approximate.</figcaption></figure>`
+      : '';
+    const media = (videoBlock) + (isReplay
       ? `<div class="screen"><canvas id="pitch" aria-label="Top-down replay of the incident"></canvas>
            <div class="caption" id="caption"></div></div>
          <div class="controls">
@@ -250,7 +254,7 @@
            <div class="report-head">MATCH REPORT · ${esc(inc.match.minute)}${/^\d/.test(inc.match.minute) ? "'" : ''}</div>
            ${inc.text.map((p) => `<p>${esc(p)}</p>`).join('')}
            ${inc.facts ? `<ul class="facts">${inc.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
-         </div>`;
+         </div>`);
 
     app.innerHTML = `
       ${hud()}

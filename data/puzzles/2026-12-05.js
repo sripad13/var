@@ -28,6 +28,17 @@ VARRoom.addPuzzle({
       format: 'text',
       onField: 'No penalty. Offside.',
       reveal: true,
+      media: 'videos/2026-12-05-1.mp4',
+      replay: {
+        view: { x: 74, y: 22, w: 28, h: 24 }, duration: 3.6,
+        entities: [
+          { id: 'H29', side: 'home', num: '29', highlight: true, track: [[0, 82, 30], [1.0, 88.5, 33], [1.6, 89.2, 34], [3.6, 90, 35]] },
+          { id: 'M32', side: 'away', num: '32', track: [[0, 84, 37], [1.0, 88, 35.4], [1.6, 89, 34.5], [3.6, 90.5, 35]] },
+          { id: 'D', side: 'away', track: [[0, 93, 30], [3.6, 94, 31]] },
+        ],
+        ball: [[0, 74, 36], [2.2, 91, 35], [3.6, 91, 36]],
+        captions: [[0, 'Havertz runs into the box'], [1.6, 'Mendy holds him back'], [2.6, 'Holding comes before any offside offence']],
+      },
       question: 'Penalty to Arsenal?',
       options: [
         { id: 'pen', label: 'Penalty', icon: 'penalty' },
@@ -70,6 +81,16 @@ VARRoom.addPuzzle({
       format: 'text',
       onField: 'No penalty. Play on.',
       reveal: true,
+      media: 'videos/2026-12-05-2.mp4',
+      replay: {
+        view: { x: 78, y: 24, w: 22, h: 22 }, duration: 3.2,
+        entities: [
+          { id: 'T', side: 'home', highlight: true, track: [[0, 84, 36], [1.2, 86, 35], [3.2, 86.5, 35]] },
+          { id: 'Y', side: 'away', track: [[0, 88, 33], [1.2, 88.6, 34], [3.2, 89, 35]] },
+        ],
+        ball: [[0, 90, 30], [1.8, 92, 34], [3.2, 96, 36]],
+        captions: [[0, 'Both players go for the high ball'], [1.4, 'Tarkowski holds Yirenkyi’s hair'], [2.6, 'No penalty given']],
+      },
       question: 'What should the outcome be?',
       options: [
         { id: 'pen-yellow', label: 'Penalty and yellow', icon: 'yellow' },
@@ -113,6 +134,17 @@ VARRoom.addPuzzle({
       format: 'text',
       onField: 'Red card for Leny Yoro.',
       reveal: true,
+      media: 'videos/2026-12-05-3.mp4',
+      replay: {
+        view: { x: 60, y: 14, w: 45, h: 40 }, duration: 3.4,
+        entities: [
+          { id: 'I', side: 'home', highlight: true, track: [[0, 80, 34], [2.0, 92, 34], [3.4, 94, 34]] },
+          { id: 'Y', side: 'away', track: [[0, 76, 30], [1.6, 88, 33], [2.2, 90, 33.5], [3.4, 91, 34]] },
+          { id: 'GK', side: 'away', role: 'gk', track: [[0, 99, 34], [3.4, 100, 34]] },
+        ],
+        ball: [[0, 84, 34], [1.6, 92, 34.6], [3.4, 96, 34]],
+        captions: [[0, 'Isak races towards goal'], [1.8, 'Yoro brings him down'], [2.6, 'Red card, later overturned']],
+      },
       question: 'Is the red card right?',
       options: [
         { id: 'red', label: 'Red card stands', icon: 'red' },
@@ -158,6 +190,16 @@ VARRoom.addPuzzle({
       format: 'text',
       onField: 'No handball. Play on.',
       reveal: true,
+      media: 'videos/2026-12-05-4.mp4',
+      replay: {
+        view: { x: 80, y: 20, w: 25, h: 28 }, duration: 3.4,
+        entities: [
+          { id: 'G', side: 'away', highlight: true, track: [[0, 90, 36], [1.0, 97, 33], [1.6, 99, 32], [3.4, 99, 32]] },
+          { id: 'Y', side: 'home', track: [[0, 96, 30], [1.6, 100, 31], [3.4, 100, 31]] },
+        ],
+        ball: [[0, 92, 36], [1.4, 100, 32], [1.8, 98, 36], [3.4, 96, 40]],
+        captions: [[0, 'Corner into the box'], [1.6, 'Gvardiol heads goal-bound'], [2.2, 'Ball hits Gyökeres’s raised arm'], [2.9, 'VAR: arm in a natural position']],
+      },
       question: 'Handball by Gyokeres?',
       options: [
         { id: 'play-on', label: 'No handball', icon: 'play-on' },
@@ -203,6 +245,18 @@ VARRoom.addPuzzle({
       format: 'text',
       onField: 'Goal to Arsenal. 2–2.',
       reveal: true,
+      media: 'videos/2026-12-05-5.mp4',
+      replay: {
+        view: { x: 80, y: 18, w: 25, h: 30 }, duration: 3.6,
+        entities: [
+          { id: 'E', side: 'home', track: [[0, 105, 0], [3.6, 105, 0]] },
+          { id: 'T', side: 'home', highlight: true, track: [[0, 96, 26], [1.8, 100, 28], [3.6, 101, 28]] },
+          { id: 'GA', side: 'home', track: [[0, 98, 34], [3.6, 99, 34]] },
+          { id: 'D', side: 'away', role: 'gk', track: [[0, 103, 30], [1.3, 104, 32], [3.6, 104, 32]] },
+        ],
+        ball: [[0, 105, 0], [1.2, 99, 30], [1.9, 101, 28], [3.2, 105, 33]],
+        captions: [[0, 'Corner from Eze'], [1.2, 'Donnarumma misses the ball'], [2.2, 'Ball off Timber, into the net'], [3.0, 'VAR checks; goal stands']],
+      },
       question: 'Does the goal stand?',
       options: [
         { id: 'goal', label: 'Goal stands', icon: 'goal' },
