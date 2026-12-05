@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-  :root { --yellow:#ffd60a; --red:#e63946; --ink:#111; }
+  :root { --yellow:#ffd60a; --red:#e63946; --green:#22c55e; --ink:#111; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; font-family: Archivo, system-ui, sans-serif; color:#fff;
     background: linear-gradient(180deg,#05070a 0%,#0a140e 38%,#133a24 75%,#1d6a3a 100%) fixed; }
@@ -25,17 +25,22 @@
   .min { font-weight:900; background:var(--ink); color:#fff; padding:2px 8px; }
   .label { font-size:12px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#555; margin:0; }
   p { margin:0; line-height:1.5; }
-  blockquote.pl { margin:0; padding:10px 12px; border-left:6px solid var(--yellow); background:#f5f5f5; font-weight:700; }
   .embed { display:flex; justify-content:center; min-height:120px; }
   .embed .twitter-tweet { margin:0 !important; }
   .choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   button { font:400 16px 'Archivo Black', sans-serif; text-transform:uppercase; padding:14px; background:#fff; color:var(--ink);
     border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); cursor:pointer; }
-  button:hover { transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink); }
+  button:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink); }
   button:disabled { cursor:default; }
   button:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
-  .verdict { display:none; background:var(--yellow); border:3px solid var(--ink); padding:12px; font-weight:700; }
-  .verdict.show { display:block; }
+  button.right { background:var(--green); }
+  .reveal { display:none; gap:12px; border-top:3px dashed var(--ink); padding-top:14px; }
+  .reveal.show { display:grid; }
+  .result { font:400 18px 'Archivo Black', sans-serif; text-transform:uppercase; margin:0; }
+  blockquote { margin:0; padding:10px 12px; border-left:6px solid var(--yellow); background:#f5f5f5; font-weight:700; }
+  .rule { background:#f5f5f5; border:2px solid var(--ink); padding:12px; font-size:15px; line-height:1.5; }
+  .rule b { display:block; font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+  .verdict { background:var(--yellow); border:3px solid var(--ink); padding:12px; font-weight:700; }
   .verdict b { font-family:'Archivo Black', sans-serif; font-weight:400; text-transform:uppercase; }
   details { font-size:14px; }
   summary { font-weight:900; cursor:pointer; }
@@ -58,43 +63,55 @@
   <section class="card" aria-labelledby="i1">
     <p class="label">Incident 1 · <span class="min">3'</span></p>
     <h2 id="i1">Van Dijk on Welbeck</h2>
-    <p>Chelsea wanted a penalty after Van Dijk challenged Welbeck. The referee waved it away, and VAR confirmed the call.</p>
+    <p>Chelsea wanted a penalty after Van Dijk challenged Welbeck.</p>
     <div class="embed">
       <blockquote class="twitter-tweet" data-dnt="true"><a href="https://twitter.com/amadoit__/status/2129193565280698618">Post by @amadoit__</a></blockquote>
     </div>
-    <blockquote class="pl">"Small amount of contact there. Confirming the on-field decision of play on."</blockquote>
     <p class="label">Your call</p>
     <div class="choices" data-id="1" data-answer="play-on">
       <button data-pick="penalty">Penalty</button>
       <button data-pick="play-on">Play on</button>
     </div>
-    <div class="verdict" id="v1">
-      <b>Verdict: play on.</b> The Premier League said the contact was minimal. Under the Laws, a foul needs more than contact, so no penalty stands. Based on the official description, not the footage.
+    <div class="reveal" id="r1">
+      <p class="result" data-role="result"></p>
+      <p class="label">VAR said</p>
+      <blockquote>"Small amount of contact there. Confirming the on-field decision of play on."</blockquote>
+      <div class="rule">
+        <b>What the Laws say about contact</b>
+        A direct free kick (a penalty inside the box) needs an offence committed <em>in a manner considered by the referee to be careless, reckless or using excessive force</em>. Careless means a lack of attention or consideration. Reckless means disregard for the danger to an opponent. Excessive force goes beyond what is necessary.
+      </div>
+      <div class="verdict"><b>Verdict: play on.</b> The Premier League said the contact was minimal, so it is not careless, reckless or excessive. No penalty.</div>
     </div>
   </section>
 
   <section class="card" aria-labelledby="i2">
     <p class="label">Incident 2 · <span class="min">23'</span></p>
     <h2 id="i2">Kerkez hand</h2>
-    <p>Chelsea wanted a penalty for a possible handball by Kerkez. The referee waved it away, and VAR confirmed the call.</p>
+    <p>Chelsea wanted a penalty for a possible handball by Kerkez.</p>
     <div class="embed">
       <blockquote class="twitter-tweet" data-dnt="true"><a href="https://twitter.com/amadoit__/status/2129198981314203724">Post by @amadoit__</a></blockquote>
     </div>
-    <blockquote class="pl">"There's no conclusive evidence for me that that touches his arm."</blockquote>
     <p class="label">Your call</p>
     <div class="choices" data-id="2" data-answer="play-on">
       <button data-pick="penalty">Penalty</button>
       <button data-pick="play-on">Play on</button>
     </div>
-    <div class="verdict" id="v2">
-      <b>Verdict: play on.</b> The Laws don't count every touch of a hand or arm with the ball as an offence. VAR said it could not conclusively see the ball touch his arm, so no penalty. The claim of a deliberate, unnatural arm position is not the same as a touch.
+    <div class="reveal" id="r2">
+      <p class="result" data-role="result"></p>
+      <p class="label">VAR said</p>
+      <blockquote>"There's no conclusive evidence for me that that touches his arm."</blockquote>
+      <div class="rule">
+        <b>What the Laws say about contact</b>
+        <em>Not every touch of a player's hand/arm with the ball is an offence.</em> The upper boundary of the arm is in line with the bottom of the armpit. An offence needs the hand or arm to touch the ball in a way the Laws penalise, not just an unnatural arm position.
+      </div>
+      <div class="verdict"><b>Verdict: play on.</b> VAR could not conclusively see the ball touch his arm, so no handball offence and no penalty.</div>
     </div>
   </section>
 
-  <details class="card" open>
+  <details class="card">
     <summary>Sources and limits</summary>
     <p>Referee and VAR wording: <a href="https://x.com/PLMatchCentre/status/2129196084945961406">Premier League Match Centre, 3'</a> and <a href="https://x.com/PLMatchCentre/status/2129200632225542353">Premier League Match Centre, 23'</a>.</p>
-    <p>Law wording: <a href="https://www.thefa.com/-/media/files/thefaportal/governance-docs/laws-of-the-game/2026-27/law-12---fouls-and-misconduct.ashx">Law 12, Laws of the Game 2026/27</a>, which says not every touch of a player's hand/arm with the ball is an offence.</p>
+    <p>Law wording: <a href="https://www.thefa.com/-/media/files/thefaportal/governance-docs/laws-of-the-game/2026-27/law-12---fouls-and-misconduct.ashx">Law 12, Laws of the Game 2026/27</a>.</p>
     <p>Limits: the clips are posts from @amadoit__ embedded by X. Verdicts are provisional while the match is still going.</p>
   </details>
 
@@ -104,12 +121,16 @@
 <script>
   document.querySelectorAll('.choices').forEach((group) => {
     const answer = group.dataset.answer;
-    const verdict = document.getElementById('v' + group.dataset.id);
+    const reveal = document.getElementById('r' + group.dataset.id);
     group.querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
+        const correct = btn.dataset.pick === answer;
         group.querySelectorAll('button').forEach((b) => (b.disabled = true));
-        btn.style.background = btn.dataset.pick === answer ? '#22c55e' : '#fff';
-        verdict.classList.add('show');
+        if (correct) btn.classList.add('right');
+        reveal.querySelector('[data-role="result"]').textContent = correct
+          ? 'Your call matches the Laws.'
+          : 'You called a penalty. The Laws say play on.';
+        reveal.classList.add('show');
       });
     });
   });
