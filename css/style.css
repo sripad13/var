@@ -5,8 +5,8 @@
   --line: #1e2a46;
   --text: #f1f4fb;
   --muted: #7d8aa6;
-  --accent: #c6ff3d; /* VAR monitor green, brighter */
-  --glow: 0 0 24px rgba(198, 255, 61, 0.35);
+  --accent: #ffd60a; /* Sportzine yellow */
+  --glow: 0 0 24px rgba(255, 214, 10, 0.35);
   --red: #f43f5e;
   --amber: #fbbf24;
   --blue: #38bdf8;
@@ -18,9 +18,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background:
-    radial-gradient(900px 500px at 50% -180px, rgba(198, 255, 61, 0.12), transparent 70%),
-    var(--bg);
+  background: linear-gradient(180deg, #05070a 0%, #0a140e 38%, #133a24 75%, #1d6a3a 100%) fixed;
   color: var(--text);
   font: 15px/1.5 var(--sans);
   min-height: 100vh;
@@ -323,3 +321,28 @@ select {
 .lg-var { font-size: 12px; color: var(--muted); text-align: right; max-width: 190px; }
 .lg-var.over { color: var(--amber); font-weight: 600; }
 @media (max-width: 560px) { .lg-row { grid-template-columns: 62px 1fr; } .lg-var { grid-column: 2; text-align: left; max-width: none; } }
+
+/* site bar (The Sportzine header, matches the club sites) */
+.site-bar { position: sticky; top: 0; z-index: 10; background: #111317; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 22px; }
+.site-logo { display: inline-flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; }
+.site-logo img, .brand img { display: block; width: auto; }
+.site-actions { display: flex; align-items: center; gap: 12px; }
+.fpl-pill { background: #f0ee1f; color: #111; font: 800 13px var(--sans); padding: 7px 12px; border-radius: 6px; text-decoration: none; }
+.menu-btn { color: #fff; display: inline-flex; padding: 4px; }
+.site-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.brand { display: inline-flex; align-items: center; text-decoration: none; }
+.intro h1 { font-family: 'Archivo Black', var(--sans); font-weight: 400; text-transform: uppercase; font-size: clamp(40px, 9vw, 64px); line-height: 0.95; text-shadow: 4px 4px 0 #111; }
+.intro h1 em { background: var(--accent); color: #111; padding: 0 8px; border: 3px solid #111; box-shadow: 4px 4px 0 #111; text-shadow: none; }
+.btn.primary { background: var(--accent); color: #111; border: 3px solid #111; box-shadow: 6px 6px 0 #111; font-family: 'Archivo Black', var(--sans); text-transform: uppercase; }
+.btn.primary:hover { filter: none; transform: translate(-1px, -1px); box-shadow: 7px 7px 0 #111; }
+.monitor { background: #fff; color: #111; border: 3px solid #111; box-shadow: 6px 6px 0 #111; border-radius: 0; }
+.monitor .tag, .monitor .stats, .monitor .sample { color: #111; }
+.monitor .rec { display: none; }
+.monitor::after { display: none; }
+.how div { background: #fff; color: #111; border: 3px solid #111; box-shadow: 4px 4px 0 #111; border-radius: 0; }
+.how b { color: #111; }
+.how span { color: #333; }
+.archive-wrap { background: #fff; color: #111; border: 3px solid #111; box-shadow: 4px 4px 0 #111; border-radius: 0; }
+.archive-wrap h3 { color: #111; }
+.foot { color: #d6ddd8; }
+.foot a { color: var(--accent); }

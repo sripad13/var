@@ -92,7 +92,7 @@
       <section class="intro">
         <div class="monitor">
           <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
-          <h1>VAR <em>ROOM</em></h1>
+          <h1>Are you smarter than <em>VAR?</em></h1>
           <p class="tag">One puzzle a day: real incidents from the weekend, 30 seconds each. You make the call.</p>
           ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}
           ${main}
@@ -100,7 +100,7 @@
         </div>
         <div class="how">
           <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
-          <div><b>2 · Call it</b><span>Answer the question VAR is checking. You have 30 seconds, and faster correct answers earn bonus points.</span></div>
+          <div><b>2 · Decide</b><span>Answer the question VAR is checking. You have 30 seconds, and faster correct answers earn bonus points.</span></div>
           <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
         </div>
         ${archive ? `<div class="archive-wrap"><h3>Past puzzles</h3><ul class="archive">${archive}</ul></div>` : ''}
@@ -144,7 +144,7 @@
       .join('');
     return `
       <header class="hud">
-        <div class="brand">VAR <em>ROOM</em></div>
+        <a class="brand" href="https://thesportzine.com" aria-label="The Sportzine home"><img src="img/sportzine-logo.png" alt="The Sportzine" height="20"></a>
         <div class="pips" aria-label="Incident ${S.idx + 1} of ${n}">${pips}</div>
         <div class="score"><span>${S.total}</span> pts</div>
       </header>`;
