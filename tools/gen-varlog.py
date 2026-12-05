@@ -12,6 +12,7 @@ SRC = {
  2: ('Premier League KMI report, Match Round 2', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/09/08/fb9baf79-2494-4e7a-b413-cdb8afb950ae/2026-27-KMI-Match-Round-2-decisions.pdf'),
  3: ('Premier League KMI report, Match Round 3', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/09/15/97cb02ab-c91e-47b9-b425-a498cae9146c/2026-27-KMI-Match-Round-3-decisions.pdf'),
  5: ('Premier League KMI report, Match Round 5', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/09/30/04796440-8d98-4d21-bd03-c57c8be43ae7/2026-27-KMI-Match-Round-5-decisions-a.pdf'),
+ 8: ('Premier League KMI report, Match Round 8', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/11/03/e73d1770-d562-4fdb-83f3-23fb576a2932/2026-27-KMI-Match-Round-8-decisions.pdf'),
 }
 
 ROUNDS = {}
@@ -138,6 +139,40 @@ ROUNDS[5] = [
  R('Leeds United','Crystal Palace','Goal awarded: Khalaili (CRY) onside','51:15',True,'Goal disallowed after review'),
  R('Leeds United','Crystal Palace','No penalty: challenge by Ampadu (LDS) on Kamada (CRY)','69:59'),
  R('Fulham','Manchester United','No penalty: handball appeal vs Bassey (FUL)','85:24'),
+]
+
+# Round 8 read from the PDF table. Times written with a dot in the source are normalised to colons.
+ROUNDS[8] = [
+ R('Ipswich Town','Nottingham Forest','Goal awarded: challenge by Gibbs-White (NFO) on O\'Shea (IPS)','12:11'),
+ R('Ipswich Town','Nottingham Forest','No DOGSO dismissal: challenge by Diop (IPS) on McAtee (NFO)','47:21'),
+ R('Aston Villa','Manchester City','No penalty: challenge by Gomes (AVL) on Fernandez (MCI)','18:22'),
+ R('Aston Villa','Manchester City','No penalty: challenge by Anderson (MCI) on Manzambi (AVL)','29:23'),
+ R('Aston Villa','Manchester City','No penalty: challenge by Maatsen (AVL) on Ndiaye (MCI)','30:25'),
+ R('Aston Villa','Manchester City','No red card: challenge by Anderson (MCI) on Gomes (AVL)','73:22'),
+ R('Coventry City','Fulham','No penalty: challenge by Thomas-Asante (COV) on Bassey (FUL)','45:00+0:42'),
+ R('Coventry City','Fulham','No penalty: handball appeal vs Charles (FUL)','90:00+1:30'),
+ R('Arsenal','Everton','No penalty: handball appeal vs Garner (EVE)','18:58'),
+ R('Arsenal','Everton','Goal awarded: White (ARS) onside','67:58'),
+ R('Chelsea','Tottenham Hotspur','No penalty: challenge by Colwill (CHE) on van de Ven (TOT)','54:15'),
+ R('Chelsea','Tottenham Hotspur','No red card: actions of Palmer (CHE) on Fernandes (TOT)','69:37'),
+ R('Chelsea','Tottenham Hotspur','Goal awarded: challenge by van Hecke (TOT) on Penders (CHE)','76:20'),
+ R('Chelsea','Tottenham Hotspur','Second yellow card: challenge by Palmer (CHE) on Gallagher (TOT)','79:31'),
+ R('Chelsea','Tottenham Hotspur','No penalty: challenge by Caicedo (CHE) on Solanke (TOT)','84:26'),
+ R('Hull City','Brentford','Penalty awarded: challenge by Hickey (BRE) on Iroegbunam (HUL)','21:59'),
+ R('Hull City','Brentford','No penalty: challenge by van den Berg (BRE) on Slater (HUL)','31:36'),
+ R('Hull City','Brentford','No penalty: challenge by Sangare (BRE) on Belloumi (HUL)','60:20'),
+ R('Liverpool','Brighton & Hove Albion','No penalty: handball appeal vs Mac Allister (LIV)','61:33'),
+ R('Liverpool','Brighton & Hove Albion','No penalty: challenge by Jacquet (LIV) on Kostoulas (BHA)','82:04'),
+ R('Manchester United','Bournemouth','Goal awarded: Hill (BOU) offside, not interfering','37:40'),
+ R('Manchester United','Bournemouth','No penalty: challenge by Silva (BOU) on Amad (MUN)','45:00+0:25'),
+ R('Manchester United','Bournemouth','Goal not awarded: Evanilson (BOU) offside','45:22'),
+ R('Manchester United','Bournemouth','No penalty: challenge by Adams (BOU) on Mbeumo (MUN)','59:17'),
+ R('Manchester United','Bournemouth','No penalty: handball appeal vs Evanilson (BOU)','72:54'),
+ R('Crystal Palace','Newcastle United','No penalty: challenge by Schar (NEW) on Kamada (CRY)','17:38'),
+ R('Crystal Palace','Newcastle United','Goal awarded: Willock (NEW) onside','51:08',True,'Goal disallowed after review (factual offside)'),
+ R('Sunderland','Leeds United','No red card: challenge by Bogle (LDS) on Mandava (SUN)','66:10'),
+ R('Sunderland','Leeds United','No penalty: challenge by Roefs (SUN) on Calvert-Lewin (LDS)','75:44'),
+ R('Sunderland','Leeds United','No penalty: handball appeal vs Tanaka (LDS)','83:28'),
 ]
 
 def kind(t):
