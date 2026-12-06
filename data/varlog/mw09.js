@@ -48,8 +48,8 @@ VARLog.addRound({
    "kind": "other",
    "text": "No second yellow: challenge by Martinez (MUN) on Fofana (CHE)",
    "time": "59:58",
-   "overturned": false,
-   "note": "No VAR change"
+   "overturned": true,
+   "note": "Second yellow given after review (red card)"
   },
   {
    "home": "Chelsea",

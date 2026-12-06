@@ -156,8 +156,8 @@
 8|Sunderland|75:44|Roefs|Referee|Roefs made clear contact with the ball, with Calvert-Lewin involved.
 8|Sunderland|83:28|Tanaka|Referee|A ball deflected toward Tanaka at speed struck him.
 9|Chelsea|30:15|Caicedo|Referee|Caicedo and Maguire were both engaged, making similar movements.
-9|Chelsea|59:58|Martinez|Referee|Martinez's challenge on Fofana was reviewed for a penalty and a reckless foul. VAR intervened.
-9|Chelsea|59:58#2|Martinez|Referee|The same Martinez challenge, reviewed as a reckless tackle (second caution).
+9|Chelsea|59:58|Martinez|Referee|Defending a corner, Martinez raised his arm into Fofana's face inside the box. The referee played on; VAR sent him to the monitor, and he gave a penalty for a reckless foul.
+9|Chelsea|59:58#2|Martinez|Referee|Martinez had been booked for a foul on Rogers three minutes earlier. After the review, the referee cautioned him again for the reckless foul on Fofana and sent him off.
 9|Coventry|06:08|Torp|Referee|Torp stepped on top of Rigg's foot.
 9|Coventry|42:48|Sangulo|Referee|Sangulo made brief, minor contact with Sakamoto's hair.
 9|Coventry|61:59|Pinnock|Referee|Pinnock blocked a shot with his arm raised to shoulder height and extended. VAR intervened.

@@ -187,7 +187,7 @@ ROUNDS[9] = [
  R("Chelsea","Manchester United","No penalty: challenge by Caicedo (CHE) on Maguire (MUN)",'30:15'),
  R("Chelsea","Manchester United","Goal awarded: Cunha (MUN) onside",'33:25',True,"Goal disallowed for factual offside"),
  R("Chelsea","Manchester United","Penalty not awarded: challenge by Martinez (MUN) on Fofana (CHE)",'59:58',True,"Penalty given after review (clear and obvious error)"),
- R("Chelsea","Manchester United","No second yellow: challenge by Martinez (MUN) on Fofana (CHE)",'59:58'),
+ R("Chelsea","Manchester United","No second yellow: challenge by Martinez (MUN) on Fofana (CHE)",'59:58',True,"Second yellow given after review (red card)"),
  R("Chelsea","Manchester United","Goal awarded: Estevao (CHE) onside",'70:34',True,"Goal disallowed for factual offside"),
  R("Bournemouth","Leeds United","Goal awarded: handball appeal against Calvert-Lewin (LDS)",'10:53',True,"Goal disallowed for factual handball"),
  R("Coventry City","Sunderland","No red card: challenge by Torp (COV) on Rigg (SUN)",'06:08'),
