@@ -39,6 +39,48 @@
     return fmtDate(new Date());
   }
 
+  // Daily Laws quiz: when a date has no hand-made puzzle, 5 fictional incidents are picked
+  // from the pool (data/daily/pool.js). Each incident appears once per cycle of
+  // floor(pool / 5) days; the order is reshuffled every cycle. Same picks for everyone.
+  const DAILY_START = '2026-12-06';
+  const PER_DAY = 5;
+  let pool = null;
+  function addPool(p) {
+    pool = p;
+  }
+  const dayNumber = (id) => Math.round((Date.parse(id + 'T12:00:00Z') - Date.parse(DAILY_START + 'T12:00:00Z')) / 86400000);
+  function dailyPuzzle(id) {
+    if (!pool) return null;
+    const n = dayNumber(id);
+    const days = Math.floor(pool.incidents.length / PER_DAY);
+    if (n < 0 || !days) return null;
+    const cycle = Math.floor(n / days);
+    const slot = n % days;
+    const order = shuffle(pool.incidents.map((_, i) => i), 'daily-cycle-' + cycle);
+    const picks = order.slice(slot * PER_DAY, slot * PER_DAY + PER_DAY).map((i) => pool.incidents[i]);
+    const d = new Date(id + 'T12:00:00Z');
+    return {
+      id,
+      title: 'Daily Laws quiz',
+      dates: d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+      fictional: true,
+      clubs: pool.clubs,
+      incidents: picks.map((inc, k) => Object.assign({}, inc, { id: `${id}-${k + 1}`, poolId: inc.id })),
+    };
+  }
+  // Adds generated puzzles for today and the days before it (for the archive) where none exists.
+  function fillDaily(today, back) {
+    const d = new Date(today + 'T12:00:00Z');
+    for (let k = 0; k <= (back || 0); k++) {
+      const id = d.toISOString().slice(0, 10);
+      if (!puzzles.some((p) => p.id === id)) {
+        const p = dailyPuzzle(id);
+        if (p) addPuzzle(p);
+      }
+      d.setUTCDate(d.getUTCDate() - 1);
+    }
+  }
+
   /** Score a call. points map: option id -> 0..100 (100 = correct, 1..99 = partial). */
   function scoreCall(incident, callId, timeLeft) {
     const base = callId ? incident.points[callId] || 0 : 0;
@@ -120,6 +162,9 @@
     addPuzzle,
     fmtDate,
     todayId,
+    addPool,
+    dailyPuzzle,
+    fillDaily,
     shuffle,
     scoreCall,
     rageFor,

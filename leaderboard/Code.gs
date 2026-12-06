@@ -1,0 +1,221 @@
+/**
+ * VAR Room – leaderboard and fan-vote backend (Google Apps Script), same setup as
+ * the Chelsea, Arsenal and Man United games.
+ *
+ * Setup:
+ * 1. Create a new Google Sheet (e.g. "VAR Room leaderboard").
+ * 2. Extensions → Apps Script. Replace the contents of Code.gs with this file. Save.
+ * 3. Deploy → New deployment → type "Web app".
+ *      Execute as: Me
+ *      Who has access: Anyone
+ *    Click Deploy, authorise, and copy the Web app URL (ends in /exec).
+ * 4. Put that URL in lbUrl in js/config.js.
+ *
+ * Daily scores land in a "Scores" tab (one row per player per day). Delete a row to remove a score.
+ * Player sign-ups (name, country, X, email) land in a private "Players" tab. Emails are never returned.
+ * Fan votes are counted in Script Properties (File → Project properties), one counter per incident.
+ *
+ * After editing: Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy.
+ * That keeps the same URL. Tests: `npm test` from the repo root.
+ *
+ * API (all JSON; POST bodies are sent as text/plain so browsers skip the CORS preflight):
+ *   GET  ?day=YYYY-MM-DD                         → top 50 for that day [{ name, country, x, total }]
+ *   GET  ?set=<set>&ids=a,b,c                    → { a: { opt: n, ... }, ... }
+ *   POST { type: 'player', name, country, x, email }
+ *   POST { type: 'score', day, name, country, x, total, device } → { ok, rank, top }
+ *   POST { type: 'vote', set, incident, option, device }        → { ok, counts: { opt: n } }
+ */
+
+const SHEET_NAME = 'Scores';
+const TOP_N = 50;
+const TOP_CACHE_SECONDS = 30;
+const MAX_TOTAL = 750; // 5 incidents × (100 + 50 speed bonus)
+const HEADERS = ['time', 'day', 'name', 'total', 'country', 'x', 'device'];
+const PLAYERS_SHEET = 'Players';
+const PLAYER_HEADERS = ['time', 'name', 'country', 'x', 'email'];
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const SET_RE = /^(\d{4}-\d{2}-\d{2}|pl\d{4})$/; // a daily puzzle date, or a quiz set such as pl2627
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
+const OPT_RE = /^[A-Za-z0-9_-]{1,32}$/;
+const DEVICE_RE = /^[a-f0-9]{16,64}$/;
+
+function sheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(HEADERS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function playersSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(PLAYERS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(PLAYERS_SHEET);
+    sh.appendRow(PLAYER_HEADERS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+// Sheets runs any cell text starting with = + - @ as a formula. A leading ' stores it as plain text.
+function safe_(v) { return /^[=+\-@]/.test(v) ? "'" + v : v; }
+function cleanName_(v) { return String(v || '').replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20); }
+function cleanCountry_(v) { const c = String(v || '').replace(/[<>"`]/g, '').trim().slice(0, 40); return /^[A-Za-zÀ-ÿ .,&()'’-]{2,40}$/.test(c) ? c : ''; }
+function cleanX_(v) { const x = String(v || '').trim().replace(/^@+/, ''); return /^[A-Za-z0-9_]{1,15}$/.test(x) ? x : ''; }
+
+// Rude-word filter for sign-up fields (same list as the other Sportzine games).
+const VULGAR_WORDS_ = ['fuk', 'fck', 'sht', 'ass', 'cunt', 'cock', 'dick', 'piss', 'prick', 'tit', 'wank', 'bloody'];
+const VULGAR_PARTS_ = ['fuck', 'shit', 'bitch', 'bastard', 'pussy', 'asshole', 'motherfuck', 'nigger', 'nigga', 'faggot', 'whore', 'slut', 'wanker', 'twat', 'bollocks'];
+function isVulgar_(s) {
+  if (!s) return false;
+  const map = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's', '!': 'i' };
+  const t = String(s).toLowerCase().replace(/[013457@$!]/g, c => map[c]);
+  if (t.split(/[^a-z]+/).some(w => VULGAR_WORDS_.indexOf(w) > -1)) return true;
+  const flat = t.replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
+  return VULGAR_PARTS_.some(w => flat.indexOf(w.replace(/(.)\1+/g, '$1')) > -1);
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Runs fn while holding the script lock. Returns undefined if the lock is busy.
+function locked_(fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(8000)) return undefined;
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+// ---------------------------------------------------------------- players
+
+function savePlayer_(d) {
+  const name = cleanName_(d.name), country = cleanCountry_(d.country), x = cleanX_(d.x);
+  const email = String(d.email || '').trim().slice(0, 80);
+  if (!name || !country) return json_({ ok: false, error: 'invalid player' });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json_({ ok: false, error: 'invalid email' });
+  if (isVulgar_(name) || isVulgar_(x) || isVulgar_(email)) return json_({ ok: false, error: 'rude words not allowed' });
+  const cache = CacheService.getScriptCache();
+  const key = 'p:' + name.toLowerCase() + ':' + email.toLowerCase();
+  if (cache.get(key)) return json_({ ok: true });
+  if (!locked_(() => { playersSheet_().appendRow([new Date(), safe_(name), safe_(country), x, safe_(email)]); return true; })) {
+    return json_({ ok: false, error: 'busy' });
+  }
+  cache.put(key, '1', 60);
+  return json_({ ok: true });
+}
+
+// ---------------------------------------------------------------- daily scores
+
+function rowsFor_(day) {
+  return sheet_().getDataRange().getValues().slice(1)
+    .filter(r => r[2] !== '' && String(r[1]) === day)
+    .map(r => ({ t: new Date(r[0]).getTime(), name: String(r[2]), total: Number(r[3]), country: String(r[4] || ''), x: String(r[5] || ''), device: String(r[6] || '') }))
+    .sort((a, b) => b.total - a.total || a.t - b.t);
+}
+
+function strip_(r) { return { name: r.name, country: r.country, x: r.x, total: r.total }; }
+
+function top_(day, rows) {
+  const cache = CacheService.getScriptCache();
+  if (!rows) {
+    const hit = cache.get('top:' + day);
+    if (hit) return JSON.parse(hit);
+    rows = rowsFor_(day);
+  }
+  const top = rows.slice(0, TOP_N).map(strip_);
+  cache.put('top:' + day, JSON.stringify(top), TOP_CACHE_SECONDS);
+  return top;
+}
+
+// The puzzle day must be today, give or take a day for time zones.
+function dayOk_(day) {
+  if (!DAY_RE.test(day)) return false;
+  const d = new Date(day + 'T12:00:00Z').getTime();
+  return Math.abs(Date.now() - d) <= 36 * 3600 * 1000;
+}
+
+function saveScore_(d) {
+  const day = String(d.day || '');
+  const name = cleanName_(d.name);
+  const country = cleanCountry_(d.country);
+  const x = cleanX_(d.x);
+  const total = Math.round(Number(d.total));
+  const device = String(d.device || '');
+  const valid = dayOk_(day) && name.length >= 1 && !isVulgar_(name) && country &&
+    total >= 0 && total <= MAX_TOTAL && DEVICE_RE.test(device);
+  if (!valid) return json_({ ok: false, error: 'invalid score' });
+
+  // One score per device per day: the first one counts.
+  const result = locked_(() => {
+    const rows = rowsFor_(day);
+    const mine = rows.find(r => r.device === device);
+    if (mine) return { rows, row: mine, dup: true };
+    const now = new Date();
+    sheet_().appendRow([now, day, safe_(name), total, safe_(country), x, device]);
+    const row = { t: now.getTime(), name, total, country, x, device };
+    rows.push(row);
+    rows.sort((a, b) => b.total - a.total || a.t - b.t);
+    return { rows, row, dup: false };
+  });
+  if (!result) return json_({ ok: false, error: 'busy' });
+  const rank = result.rows.indexOf(result.row) + 1;
+  return json_({ ok: true, rank, already: result.dup, top: top_(day, result.rows) });
+}
+
+// ---------------------------------------------------------------- fan votes
+
+function countsFor_(props, set, id) {
+  const raw = props.getProperty('v:' + set + ':' + id);
+  return raw ? JSON.parse(raw) : {};
+}
+
+function saveVote_(d) {
+  const set = String(d.set || ''), id = String(d.incident || ''), opt = String(d.option || ''), device = String(d.device || '');
+  if (!SET_RE.test(set) || !ID_RE.test(id) || !OPT_RE.test(opt) || !DEVICE_RE.test(device)) return json_({ ok: false, error: 'invalid vote' });
+  const props = PropertiesService.getScriptProperties();
+  // The browser remembers its own vote; the cache stops quick repeats from the same device.
+  const cache = CacheService.getScriptCache();
+  const key = 'd:' + set + ':' + id + ':' + device;
+  if (cache.get(key)) return json_({ ok: true, counts: countsFor_(props, set, id) });
+  const counts = locked_(() => {
+    const c = countsFor_(props, set, id);
+    if (Object.keys(c).length >= 8 && !(opt in c)) return c; // incidents have at most 4 options
+    c[opt] = (c[opt] || 0) + 1;
+    props.setProperty('v:' + set + ':' + id, JSON.stringify(c));
+    return c;
+  });
+  if (!counts) return json_({ ok: false, error: 'busy' });
+  cache.put(key, '1', 21600);
+  return json_({ ok: true, counts });
+}
+
+function getCounts_(set, ids) {
+  if (!SET_RE.test(set)) return json_({});
+  const props = PropertiesService.getScriptProperties();
+  const out = {};
+  String(ids || '').split(',').slice(0, 300).forEach(id => { if (ID_RE.test(id)) out[id] = countsFor_(props, set, id); });
+  return json_(out);
+}
+
+// ---------------------------------------------------------------- web app
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.set) return getCounts_(String(p.set), p.ids);
+  const day = String(p.day || '');
+  if (!DAY_RE.test(day)) return json_([]);
+  return json_(top_(day));
+}
+
+function doPost(e) {
+  let d;
+  try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
+  if (d.type === 'player') return savePlayer_(d);
+  if (d.type === 'score') return saveScore_(d);
+  if (d.type === 'vote') return saveVote_(d);
+  return json_({ ok: false, error: 'unknown type' });
+}

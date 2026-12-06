@@ -1,7 +1,6 @@
-// Public settings for the fan-agreement counts. The anon key is safe to publish:
-// it can only call the two functions in docs/supabase.sql, not read or write the table.
-// Leave both empty to turn the feature off.
+// Leaderboard and fan-vote backend: the Google Apps Script web app from leaderboard/Code.gs
+// (same setup as the Chelsea, Arsenal and Man United games). Paste its /exec URL here.
+// Empty turns both features off.
 window.VAR_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  lbUrl: '',
 };

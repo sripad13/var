@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Test the leaderboard backend
+        run: node --test
       - name: Validate week files
         run: node scripts/validate-week.js
       - name: Check the Sportzine header is in sync

@@ -93,8 +93,8 @@
         <div class="monitor">
           <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
           <h1>Are you smarter than <em>VAR?</em></h1>
-          <p class="tag">One puzzle a day: real incidents from the weekend, 30 seconds each. You make the call.</p>
-          ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}
+          <p class="tag">One puzzle a day: five incidents, 30 seconds each. You make the call.</p>
+          ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}${todays && todays.fictional ? '<p class="sample">Today’s five are fictional: made-up clubs and players, real Laws of the Game.</p>' : ''}
           ${main}
           <p class="stats">Played ${st.played} · Streak ${st.streak}</p>
         </div>
@@ -428,53 +428,85 @@
   }
 
   // ---------------------------------------------------------------- leaderboard
-  function boardRows(rows, mine, myRank) {
-    const list = rows.map((r) => {
-      const me = r.rank === myRank && r.nickname === mine;
-      return `<li class="${me ? 'me' : ''}"><span>${r.rank}</span><b>${esc(r.nickname)}</b><em>${r.total}</em></li>`;
-    });
-    return list.join('') || '<li class="empty">No scores yet. Be the first.</li>';
+  // Like the other Sportzine games: sign up once (name, country, optional X and email),
+  // then each day's first score posts itself. Top 10 shown.
+  function whoHtml(r) {
+    const x = r.x ? ` <a class="bx" href="https://x.com/${encodeURIComponent(r.x)}" target="_blank" rel="noopener">@${esc(r.x)}</a>` : '';
+    return `<b>${esc(r.name)}</b><small>${esc(r.country)}${x}</small>`;
+  }
+  function boardRows(rows, myRank) {
+    const list = rows.slice(0, 10).map((r, i) =>
+      `<li class="${i + 1 === myRank ? 'me' : ''}"><span>${i + 1}</span><span class="who">${whoHtml(r)}${i + 1 === myRank ? ' <i class="you">You</i>' : ''}</span><em>${r.total}</em></li>`);
+    return list.join('') || '<li class="empty">No scores yet today. Be the first.</li>';
   }
 
   function setupBoard(week, total) {
     const slot = document.getElementById('board-slot');
     if (!slot || !(window.VARBoard && VARBoard.enabled)) return;
+    const B = VARBoard;
     slot.innerHTML = `<div class="board">
         <h3>Today's leaderboard</h3>
-        <form id="nickform" class="nickform">
-          <input id="nick" maxlength="16" autocomplete="nickname" placeholder="Nickname, 3–16 letters or numbers" value="${esc(VARBoard.nickname())}">
-          <button class="btn primary" type="submit">Post my score</button>
-        </form>
-        <p class="board-msg" id="boardmsg"></p>
+        <div id="board-me"></div>
+        <p class="board-msg" id="boardmsg" role="status"></p>
         <ol class="board-list" id="boardlist"><li class="empty">Loading…</li></ol>
       </div>`;
     const list = document.getElementById('boardlist');
     const msg = document.getElementById('boardmsg');
-    let mine = VARBoard.nickname();
+    const me = document.getElementById('board-me');
     let myRank = null;
-    const refresh = () =>
-      VARBoard.top(week.id)
-        .then((rows) => { list.innerHTML = boardRows(rows, mine, myRank); })
-        .catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
+    const show = (rows) => { list.innerHTML = boardRows(rows || [], myRank); };
+    const refresh = () => B.top(week.id).then(show).catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
 
-    document.getElementById('nickform').onsubmit = (e) => {
-      e.preventDefault();
-      const nick = document.getElementById('nick').value.trim();
-      if (!/^[A-Za-z0-9 _]{3,16}$/.test(nick)) {
-        msg.textContent = 'Use 3–16 letters, numbers, spaces or underscores.';
-        return;
-      }
-      msg.textContent = 'Posting…';
-      mine = nick;
-      VARBoard.submit(week.id, nick, total)
-        .then((rank) => {
-          myRank = rank;
-          msg.textContent = `You are #${rank} on today's board.`;
-          return refresh();
+    const post = () => {
+      msg.textContent = 'Saving your score…';
+      B.submit(week.id, total)
+        .then((d) => {
+          myRank = d.rank;
+          msg.innerHTML = d.already
+            ? `Your first score today is on the board: you're <b>#${d.rank}</b>.`
+            : `You're <b>#${d.rank}</b> on today's board.${d.rank > 10 ? ' Only the top 10 show here.' : ''}`;
+          show(d.top);
+          if (typeof gtag === 'function') gtag('event', 'leaderboard_submit', { total });
         })
-        .catch(() => { msg.textContent = 'Could not post. Try again later.'; });
+        .catch(() => { msg.innerHTML = 'Could not save your score. <button class="btn" id="board-retry" type="button">Retry</button>'; document.getElementById('board-retry').onclick = post; });
     };
-    refresh();
+
+    const form = (P) => {
+      const opts = B.COUNTRIES.map((c) => `<option${P && P.country === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
+      me.innerHTML = `<form id="signup" class="signup" novalidate>
+          <p class="signup-sub">Get on the board. No account or password needed. Your name and country could appear on the leaderboard.</p>
+          <label>Name <span class="req">required</span><input id="sg-name" maxlength="20" autocomplete="nickname" value="${esc(P ? P.name : '')}"></label>
+          <label>Country <span class="req">required</span><select id="sg-country"><option value="">Choose your country</option>${opts}</select></label>
+          <label>X username <span class="opt">(optional)</span><span class="gx"><span>@</span><input id="sg-x" maxlength="15" autocomplete="off" placeholder="yourhandle" value="${esc(P ? P.x || '' : '')}"></span></label>
+          <label>Email <span class="opt">(optional)</span><input id="sg-email" type="email" maxlength="80" autocomplete="email" placeholder="you@example.com"></label>
+          <p class="signup-note">Enter email for The Sportzine newsletter. We promise no spam. By signing up you agree to our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>
+          <p class="signup-err" id="sg-err" role="alert"></p>
+          <button class="btn primary" type="submit">Post my score</button>
+        </form>`;
+      document.getElementById('signup').onsubmit = (e) => {
+        e.preventDefault();
+        const p = {
+          name: document.getElementById('sg-name').value.replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20),
+          country: document.getElementById('sg-country').value,
+          x: document.getElementById('sg-x').value.trim().replace(/^@+/, ''),
+          email: document.getElementById('sg-email').value.trim(),
+        };
+        const bad = B.check(p);
+        if (bad) { document.getElementById('sg-err').textContent = bad; return; }
+        const isNew = !B.profile();
+        B.setProfile(p);
+        if (typeof gtag === 'function') gtag('event', isNew ? 'profile_created' : 'profile_updated', { has_email: !!p.email, has_x: !!p.x });
+        signedIn();
+        post();
+      };
+    };
+    const signedIn = () => {
+      const P = B.profile();
+      me.innerHTML = `<p class="board-as">Playing as ${whoHtml(P)} <button class="linkbtn" id="board-edit" type="button">Edit</button></p>`;
+      document.getElementById('board-edit').onclick = () => form(B.profile());
+    };
+
+    if (B.profile()) { signedIn(); post(); } else { form(null); refresh(); }
   }
 
   // ---------------------------------------------------------------- results
@@ -555,5 +587,6 @@
     if (!S.practice) setupBoard(week, S.total);
   }
 
+  V.fillDaily(V.todayId(), 6);
   intro();
 })();

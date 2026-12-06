@@ -267,7 +267,7 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
           ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> ' + d.r;
         }
         if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
-        // Fan split on each button (needs Supabase, see docs/supabase.sql; silent when off).
+        // Fan split on each button (needs the Apps Script backend in js/config.js; silent when off).
         if (window.VARVotes && VARVotes.enabled) {
           VARVotes.submit('pl2627', d.id, pickYes ? 'yes' : 'no').then((rows) => {
             if (!rows || !rows.length) return;

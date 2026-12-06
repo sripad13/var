@@ -46,27 +46,15 @@ function checkTrack(where, track, duration) {
   });
 }
 
-for (const file of files) {
-  const rel = path.relative(root, file);
-  console.log(`\n${rel}`);
-  const before = V.puzzles.length;
-  try {
-    vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
-  } catch (e) {
-    err(rel, `does not run: ${e.message}`);
-    continue;
-  }
-  if (V.puzzles.length !== before + 1) {
-    err(rel, 'must call VARRoom.addPuzzle({...}) exactly once');
-    continue;
-  }
-  const week = V.puzzles.find((w) => w.__file === undefined && (w.__file = rel));
-  const w = week;
+function checkWeek(w, file) {
+  const before = errors;
   const W = `week ${w.id}`;
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(w.id || '')) err(W, 'id must be the puzzle date, like "2026-12-05"');
-  if (path.basename(file, '.js') !== w.id) warn(W, `file name should be ${w.id}.js`);
-  if (!indexHtml.includes(`data/puzzles/${path.basename(file)}`)) warn(W, `index.html has no <script> tag for ${path.basename(file)}`);
+  if (file) {
+    if (path.basename(file, '.js') !== w.id) warn(W, `file name should be ${w.id}.js`);
+    if (!indexHtml.includes(`data/puzzles/${path.basename(file)}`)) warn(W, `index.html has no <script> tag for ${path.basename(file)}`);
+  }
   ['title', 'dates'].forEach((k) => !w[k] && err(W, `missing ${k}`));
   if (!w.clubs || typeof w.clubs !== 'object') err(W, 'missing clubs');
   Object.entries(w.clubs || {}).forEach(([id, c]) => {
@@ -155,8 +143,44 @@ for (const file of files) {
       err(I, 'format must be "replay" or "text"');
     }
   });
-  if (!errors) console.log(`  ✓ ${w.incidents.length} incidents OK`);
+  if (errors === before) console.log(`  ✓ ${w.incidents.length} incidents OK`);
 }
+
+for (const file of files) {
+  const rel = path.relative(root, file);
+  console.log(`\n${rel}`);
+  const before = V.puzzles.length;
+  try {
+    vm.runInThisContext(fs.readFileSync(file, 'utf8'), { filename: file });
+  } catch (e) {
+    err(rel, `does not run: ${e.message}`);
+    continue;
+  }
+  if (V.puzzles.length !== before + 1) {
+    err(rel, 'must call VARRoom.addPuzzle({...}) exactly once');
+    continue;
+  }
+  checkWeek(V.puzzles.find((w) => w.__file === undefined && (w.__file = rel)), file);
+}
+
+// The daily pool: every incident must pass the same checks, so check enough days to see each one.
+const poolFile = path.join(root, 'data/daily/pool.js');
+if (!process.argv.slice(2).length && fs.existsSync(poolFile)) {
+  console.log('\ndata/daily/pool.js');
+  vm.runInThisContext(fs.readFileSync(poolFile, 'utf8'), { filename: poolFile });
+  const seen = new Set();
+  for (let k = 0; k < 16; k++) {
+    const d = new Date('2026-12-06T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + k);
+    const p = V.dailyPuzzle(d.toISOString().slice(0, 10));
+    if (!p) { err('pool', 'no daily puzzle generated'); break; }
+    if (p.incidents.length !== 5) err('pool', `${p.id} has ${p.incidents.length} incidents`);
+    const ids = p.incidents.map((i) => i.poolId);
+    if (k < 8) ids.forEach((id) => { if (seen.has(id)) err('pool', `${id} repeats within the first cycle (${p.id})`); seen.add(id); });
+    checkWeek(p, null);
+  }
+}
+
 
 console.log(`\n${errors} error(s), ${warnings} warning(s)`);
 process.exit(errors ? 1 : 0);
