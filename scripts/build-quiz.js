@@ -484,7 +484,7 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
   function showShare(again) {
     const n = DATA.length, won = you > varScore;
     const head = won ? "I'm smarter than @premierleague VAR" : 'I took on @premierleague VAR';
-    const text = head + '. ' + SHARE.what + ': I got ' + you + '/' + n + ' right, VAR got ' + varScore + '/' + n + '.\\n\\nTest yourself at: ' + SHARE.url;
+    const text = head + '!\\n\\n' + SHARE.what + ': I got ' + you + '/' + n + '.\\n\\nTest yourself at: ' + SHARE.url + '\\n\\nPowered by @TheSportzine';
     const box = document.getElementById('share-pop');
     box.querySelector('[data-role="pop-title"]').textContent = won ? 'You’re smarter than VAR!' : (you === varScore ? 'Level with VAR' : 'VAR won this time');
     box.querySelector('[data-role="pop-score"]').textContent = 'You ' + you + '/' + n + ' · VAR ' + varScore + '/' + n;
