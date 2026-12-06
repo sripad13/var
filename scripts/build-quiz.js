@@ -110,7 +110,7 @@ function title(x) {
   const d = x.decision.replace(/^[^:]+:\s*/, '');
   let m = d.match(/(?:challenge by|actions of)\s+([^()]+?)\s*(?:\([A-Z]{3}\))?\s+on\s+([^()]+?)\s*(?:\([A-Z]{3}\))?(?:,|$)/i);
   if (m) return `${m[1].trim()} on ${m[2].trim()}`;
-  m = d.match(/handball appeal (?:vs|against)\s+([^()]+)/i);
+  m = d.match(/handball (?:appeal (?:vs|against)|by)\s+([^()]+)/i);
   if (m) return `${m[1].trim()} handball`;
   m = d.match(/actions of\s+([^()]+)/i);
   if (m) return `${m[1].trim()}`;
@@ -144,6 +144,7 @@ const AD = `
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const ROUNDS = [...new Set(items.map((x) => x.round))].sort((a, b) => a - b);
 const cards = items.map((x) => {
   const t = typeOf(x);
   const varYes = varSaysYes(x);
@@ -163,7 +164,7 @@ const cards = items.map((x) => {
 
 
 function page({ file, heading, sub, list, navKind }) {
-  const gwNav = Array.from({ length: 10 }, (_, i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
+  const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(n)}</a>`).join('');
   const body = list.map((c, i) => `
   <section class="card" data-i="${i}">
@@ -208,6 +209,7 @@ ${HEAD_TAGS}</head>
   </div>
   ${list.length ? '<p class="score" id="score">You 0 · VAR 0</p>' : ''}
   ${body || '<p>No penalty or red card decisions here yet.</p>'}
+  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"${file === 'penalties-pl2627' ? ' class="on"' : ''}>Penalties</a><a href="red-cards-pl2627"${file === 'red-cards-pl2627' ? ' class="on"' : ''}>Red cards</a></nav>
   <h3>Gameweeks</h3><nav class="nav">${gwNav}</nav>
   <h3>Clubs</h3><nav class="nav">${clubNav}</nav>
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
@@ -261,13 +263,15 @@ const written = [];
 fs.mkdirSync(outDir, { recursive: true });
 function out(file, html) { fs.writeFileSync(path.join(outDir, file + '.html'), html); written.push(file); }
 
-for (let r = 1; r <= 10; r++) {
+for (const r of ROUNDS) {
   out(`gw${r}-pl2627`, page({ file: `gw${r}-pl2627`, heading: `Gameweek ${r}`, sub: 'penalty or not?', list: cards.filter((c) => c.round === r) }));
 }
 for (const [name, slug] of Object.entries(CLUBS)) {
   out(`${slug}-pl2627`, page({ file: `${slug}-pl2627`, heading: name, sub: 'every big call', list: cards.filter((c) => c.home === name || c.away === name) }));
 }
-out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from Gameweeks 1–10. Pick a gameweek or a club.</p>`));
+out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty call', sub: 'pen or not?', list: cards.filter((c) => c.t === 'pen') }));
+out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'off or on?', list: cards.filter((c) => c.t !== 'pen') }));
+out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from Gameweeks 1–${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a gameweek or a club.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);
 console.log(`${cards.length} cards, ${written.length} pages, ${Object.keys(overrides).length} Laws overrides`);

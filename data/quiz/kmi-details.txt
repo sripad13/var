@@ -210,3 +210,21 @@
 10|Manchester United|12:48|Kamara|Referee|Kamara made contact with Cunha before the ball arrived.
 10|Manchester United|45:00+3:02|Fernandes|Referee|Fernandes made minimal contact with Alysson.
 10|Manchester United|46:25|Dalot|Referee|Dalot challenged Alysson; no further detail given.
+11|Bournemouth|42:20|Adams|Referee|The ball bounced onto Adams' arm after a teammate played it.
+11|Bournemouth|90:00+0:06|Murillo|Referee|Murillo made contact with Kroupi during a challenge.
+11|Coventry|23:21|Pinnock|Referee|A teammate played the ball onto Pinnock's arm, which was in a justifiable position.
+11|Coventry|39:43|Timber|Referee|Timber challenged Rudoni for the ball; no further detail given.
+11|Coventry|58:57|Thomas|Referee|The ball was headed against Thomas's arm from close range, with the arm in an expected position.
+11|Tottenham|77:37|Kudus|Referee|Kudus stepped onto the heel and side of Davis's foot during a challenge.
+11|Aston Villa|58:49|Mukiele|Referee|The ball struck Mukiele's arm while it was inside his bodyline.
+11|Aston Villa|84:02|Angulo|Referee|Angulo challenged Maatsen; a yellow card was shown.
+11|Chelsea|06:17|Muharemovic|Referee|Muharemovic made contact with Emegha during a challenge; no further detail given.
+11|Chelsea|45:39|Martinez|Referee|Martinez and Fofana both challenged Calvert-Lewin; Fofana bumped him into Martinez.
+11|Chelsea|48:58|Rogers|Referee|Rogers turned his body and arm toward the ball, which struck his arm and blocked a shot.
+11|Hull|39:30|Costinha|Referee|Costinha briefly held Cho's shirt.
+11|Hull|47:17|Stroud|Referee|Stroud challenged Gross; no further detail given.
+11|Hull|88:39|Costinha|Referee|Costinha's challenge on Thomas led to a second caution.
+11|Liverpool|06:25|Jacquet|Referee|Jacquet and Mbeumo both tried to step across each other, causing contact.
+11|Liverpool|07:14|Yoro|Referee|Yoro fouled Isak outside the area as Isak was likely to reach the ball ahead of goalkeeper Lammens.
+11|Liverpool|90:00+2:29|Nyoni|Referee|The ball was headed onto Nyoni with his arms in an expected position.
+11|Brentford|37:16|Tarkowski|Referee|Tarkowski played the ball but followed through with a high, full-force challenge that endangered Yarmoliuk's safety. VAR gave a red card.

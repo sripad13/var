@@ -17,6 +17,7 @@ SRC = {
  10: ('Premier League KMI report, Match Round 10', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/11/17/a6cde028-29a2-4c50-8a3e-f1f9f7be4018/2026-27-KMI-Match-Round-10-decisions.pdf'),
  4: ('Premier League KMI report, Match Round 4', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/09/22/0df3c19a-ca6e-43f8-a9b3-7c26afb5ee0b/2026-27-KMI-Panel-Match-Round-4-decisions.pdf'),
  6: ('Premier League KMI report, Match Round 6', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/10/19/02e24efa-f88b-4400-83ad-b3dbdfa30004/2026-27-KMI-Match-Round-6-decisions.pdf'),
+ 11: ('Premier League KMI report, Match Round 11', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/12/02/a3aa253b-8ae9-425f-add4-0facf52d81a9/2026-27-KMI-Match-Round-11.pdf'),
  7: ('Premier League KMI report, Match Round 7', 'https://resources.premierleague.pulselive.com/premierleague/document/2026/10/27/21fd5fed-34a0-44b2-b0f1-4e09d1ab937a/2026-27-KMI-Match-Round-7.pdf'),
 }
 
@@ -353,6 +354,32 @@ ROUNDS[7] = [
  R("Leeds United","Manchester United","No penalty: Maguire on Ampadu",'62:40'),
  R("Tottenham Hotspur","Coventry City","Goal: handball appeal against Thomas-Asante (COV)",'48:59'),
  R("Tottenham Hotspur","Coventry City","Goal: Marmoush on Van Ewijk",'58:00'),
+]
+
+ROUNDS[11] = [
+ R('Manchester City','Fulham','Goal not awarded: challenge by Haaland (MCI) on Leno (FUL)','23:58'),
+ R('Bournemouth','Nottingham Forest','No penalty: handball appeal against Adams (BOU)','42:20'),
+ R('Bournemouth','Nottingham Forest','No sending off: challenge by Murillo (NFO) on Kroupi (BOU)','90:00+0:06'),
+ R('Coventry City','Crystal Palace','No penalty: handball appeal against Pinnock (COV)','23:21'),
+ R('Coventry City','Crystal Palace','No penalty: challenge by Timber (CRY) on Rudoni (COV)','39:43'),
+ R('Coventry City','Crystal Palace','No penalty: handball appeal against Thomas (COV)','58:57'),
+ R('Tottenham Hotspur','Ipswich Town','No sending off: challenge by Kudus (TOT) on Davis (IPS)','77:37'),
+ R('Aston Villa','Sunderland','No penalty: handball appeal against Mukiele (SUN)','58:49'),
+ R('Aston Villa','Sunderland','No sending off: challenge by Angulo (SUN) on Maatsen (AVL)','84:02'),
+ R('Chelsea','Leeds United','No penalty: challenge by Muharemovic (LDS) on Emegha (CHE)','06:17'),
+ R('Chelsea','Leeds United','Goal not awarded: Justin (LDS) offside','45:00+3:37'),
+ R('Chelsea','Leeds United','No penalty: challenge by Martinez (CHE) on Calvert-Lewin (LDS)','45:39'),
+ R('Chelsea','Leeds United','Penalty awarded: handball by Rogers (CHE)','48:58'),
+ R('Newcastle United','Arsenal','Goal awarded: Willock (NEW) onside','61:33'),
+ R('Hull City','Brighton & Hove Albion','No penalty: challenge by Costinha (BHA) on Cho (HUL)','39:30'),
+ R('Hull City','Brighton & Hove Albion','No penalty: challenge by Stroud (HUL) on Gross (BHA)','47:17'),
+ R('Hull City','Brighton & Hove Albion','Second caution given: challenge by Costinha (BHA) on Thomas (HUL)','88:39'),
+ R('Liverpool','Manchester United','No penalty: challenge by Jacquet (LIV) on Mbeumo (MUN)','06:25'),
+ R('Liverpool','Manchester United','DOGSO red card: challenge by Yoro (MUN) on Isak (LIV)','07:14'),
+ R('Liverpool','Manchester United','Goal awarded: actions of Barcola (LIV)','09:55'),
+ R('Liverpool','Manchester United','No penalty: handball appeal against Nyoni (LIV)','90:00+2:29'),
+ R('Brentford','Everton','Goal awarded: Anthony (BRE) onside','22:03'),
+ R('Brentford','Everton','No sending off: challenge by Tarkowski (EVE) on Yarmoliuk (BRE)','37:16',True,'Overturned after review: red card for serious foul play'),
 ]
 
 def kind(t):
