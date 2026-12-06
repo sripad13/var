@@ -6,7 +6,7 @@
   // More Games popup
   const G = document.getElementById('tszGames'), GP = document.getElementById('tszGamesPop');
   if (G && GP) {
-    const show = (o) => { GP.hidden = !o; if (o) GP.querySelector('.tsz-game').focus(); else G.focus(); };
+    const show = (o) => { GP.hidden = !o; if (o) GP.querySelector('.tsz-gclose').focus(); else G.focus(); };
     G.onclick = () => { show(true); if (typeof gtag === 'function') gtag('event', 'more_games_open'); };
     GP.querySelector('.tsz-gclose').onclick = () => show(false);
     GP.onclick = (e) => { if (e.target === GP) show(false); };
