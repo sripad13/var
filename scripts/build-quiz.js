@@ -181,7 +181,7 @@ const cards = items.map((x) => {
 });
 
 
-function page({ file, heading, sub, list, title, html, bare, share }) {
+function page({ file, heading, sub, list, title, html, bare, share, h1 }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -210,7 +210,7 @@ function page({ file, heading, sub, list, title, html, bare, share }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title || `${heading}: VAR Room | The Sportzine`)}</title>
-<meta name="description" content="${esc(heading)}: Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.">
+<meta name="description" content="${esc(heading)}${/[?!]$/.test(heading) ? "" : ":"} Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
@@ -222,7 +222,7 @@ ${HEADER}
 <main class="wrap">
   <div>
     <span class="status">PL 2026/27</span>
-    <h1>${esc(heading)}: <em>${esc(sub)}</em></h1>
+    <h1>${h1 || `${esc(heading)}: <em>${esc(sub)}</em>`}</h1>
   </div>
   ${list.length ? '<p class="score" id="score">You 0 · VAR 0</p>' : ''}
   ${html || body || '<p>No penalty or red card decisions here yet.</p>'}
@@ -356,7 +356,7 @@ for (const [name, slug] of Object.entries(CLUBS)) {
 out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty call', sub: 'pen or not?', list: cards.filter((c) => c.t === 'pen') }));
 out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'right or wrong?', title: 'Every red card call: right or wrong? | The Sportzine', list: cards.filter((c) => c.t !== 'pen') }));
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
-out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'VAR mistakes', sub: 'penalty or no penalty?', list: mistakes, title: 'VAR mistakes 2026/27: penalty or no penalty? | The Sportzine', bare: true,
+out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'Are you smarter than Premier League VAR?', sub: '', h1: 'Are you <em>smarter</em> than Premier League VAR?', list: mistakes, title: 'Are you smarter than Premier League VAR? | The Sportzine', bare: true,
   share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27' } }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
 // Every card needs an answer of each kind.
