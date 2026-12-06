@@ -24,6 +24,19 @@
 .tsz-menu a:hover { background: #1b1e25; }
 .tsz-dd:hover .tsz-menu, .tsz-dd:focus-within .tsz-menu, .tsz-dd.open .tsz-menu { display: block; }
 .tsz-dd::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+.tsz-games { margin-left: auto; font: 400 14px 'Archivo Black', system-ui, sans-serif; text-transform: uppercase; padding: 9px 14px; background: #fff; color: #111; border: 3px solid #111; box-shadow: 4px 4px 0 #ee2; cursor: pointer; white-space: nowrap; }
+.tsz-games:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #ee2; }
+.tsz-games:focus-visible { outline: 3px solid #ee2; outline-offset: 3px; }
+.tsz-gpop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .65); display: grid; place-items: center; padding: 16px; }
+.tsz-gpop[hidden] { display: none; }
+.tsz-gcard { position: relative; width: min(440px, 100%); background: #fff; color: #111; border: 3px solid #111; box-shadow: 6px 6px 0 #111; padding: 20px; display: grid; gap: 12px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.tsz-gcard h2 { margin: 0; font: 400 28px/1.05 'Archivo Black', system-ui, sans-serif; text-transform: uppercase; }
+.tsz-gk { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #4b5563; }
+.tsz-game { display: grid; gap: 2px; text-decoration: none; color: #111; background: #fff; border: 3px solid #111; box-shadow: 4px 4px 0 #111; padding: 12px 14px; }
+.tsz-game b { font: 400 16px/1.2 'Archivo Black', system-ui, sans-serif; text-transform: uppercase; }
+.tsz-game small { font-size: 13px; color: #4b5563; }
+.tsz-game:hover, .tsz-game:focus-visible { background: #ffd60a; transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #111; outline: none; }
+.tsz-gclose { position: absolute; top: 6px; right: 10px; border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #111; padding: 4px 6px; box-shadow: none; }
 .tsz-btn { background: #ee2; color: #000; font-weight: 700; font-size: 14.4px; padding: 9px 18px; border-radius: 4px; text-decoration: none; white-space: nowrap; margin-left: auto; }
 .tsz-btn:hover { background: #fff; }
 .tsz-burger { display: none; border: 0; background: none; color: #fff; min-height: 40px; padding: 6px; cursor: pointer; }

@@ -15,11 +15,11 @@
   .embed { display:flex; justify-content:center; min-height:120px; }
   .embed .twitter-tweet { margin:0 !important; }
   .choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  button { font:400 16px 'Archivo Black', sans-serif; text-transform:uppercase; padding:14px; background:#fff; color:var(--ink);
+  main button { font:400 16px 'Archivo Black', sans-serif; text-transform:uppercase; padding:14px; background:#fff; color:var(--ink);
     border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); cursor:pointer; }
-  button:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink); }
-  button:disabled { cursor:default; }
-  button:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
+  main button:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink); }
+  main button:disabled { cursor:default; }
+  main button:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
   button.right { background:var(--green); }
   .reveal { display:none; gap:12px; border-top:3px dashed var(--ink); padding-top:14px; }
   .reveal.show { display:grid; }
