@@ -201,7 +201,7 @@ function page({ file, heading, sub, list, title, html, bare }) {
       <div class="verdict" data-role="verdict"></div>
     </div>
   </section>${(i + 1) % 3 === 0 && i + 1 < list.length ? AD : ''}`).join('');
-  const data = list.map((c) => ({ v: c.varYes, l: c.lawYes, o: c.options, r: c.reason }));
+  const data = list.map((c) => ({ id: c.id, v: c.varYes, l: c.lawYes, o: c.options, r: c.reason }));
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -230,6 +230,8 @@ ${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
 `}</main>
 <script src="js/tsz.js?v=dev"></script>
+<script src="js/config.js?v=dev"></script>
+<script src="js/votes.js?v=dev"></script>
 ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
   const DATA = ${JSON.stringify(data)};
   let you = 0, varScore = 0;
@@ -265,6 +267,24 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
           ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> ' + d.r;
         }
         if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
+        // Fan split on each button (needs Supabase, see docs/supabase.sql; silent when off).
+        if (window.VARVotes && VARVotes.enabled) {
+          VARVotes.submit('pl2627', d.id, pickYes ? 'yes' : 'no').then((rows) => {
+            if (!rows || !rows.length) return;
+            const total = rows.reduce((n, r) => n + r.votes, 0);
+            card.querySelectorAll('.choices button').forEach((b) => {
+              const v = (rows.find((r) => r.option_id === b.dataset.pick) || { votes: 0 }).votes;
+              const pct = document.createElement('span');
+              pct.className = 'pct';
+              pct.textContent = Math.round((v / total) * 100) + '%';
+              b.appendChild(pct);
+            });
+            const n = document.createElement('p');
+            n.className = 'votes';
+            n.textContent = total + (total === 1 ? ' fan has' : ' fans have') + ' made this call.';
+            card.querySelector('.choices').after(n);
+          }).catch(() => {});
+        }
         reveal.classList.add('show');
       });
     });

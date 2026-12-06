@@ -34,7 +34,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if p_puzzle !~ '^\d{4}-\d{2}-\d{2}$'
+  -- a daily puzzle date, or a quiz set such as 'pl2627'
+  if p_puzzle !~ '^(\d{4}-\d{2}-\d{2}|pl\d{4})$'
      or p_incident !~ '^[A-Za-z0-9_-]{1,64}$'
      or p_option !~ '^[A-Za-z0-9_-]{1,32}$'
      or length(p_device) < 16 or length(p_device) > 64 then
