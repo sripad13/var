@@ -210,11 +210,6 @@ ${HEAD_TAGS}</head>
   ${body || '<p>No penalty or red card decisions here yet.</p>'}
   <h3>Gameweeks</h3><nav class="nav">${gwNav}</nav>
   <h3>Clubs</h3><nav class="nav">${clubNav}</nav>
-  <details class="card">
-    <summary>Sources and limits</summary>
-    <p>Incidents and what happened: Premier League Key Match Incidents reports for each round (${[...new Set(list.map((c) => c.round))].map((r) => `<a href="${esc(list.find((c) => c.round === r).source)}">GW${r}</a>`).join(', ')}). Descriptions are summaries; panel votes and correct/incorrect ratings are left out.</p>
-    <p>Answers are scored against the IFAB Laws of the Game 2026/27, not the Premier League panel.</p>
-  </details>
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
 </main>
 <script>
