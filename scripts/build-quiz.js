@@ -1,14 +1,68 @@
-// Builds the PL 2026/27 quiz pages from data/quiz/incidents-pl2627.json:
+// Builds the PL 2026/27 quiz pages:
 //   pl2627.html (hub), gw1-pl2627.html ... gw10-pl2627.html, <club>-pl2627.html
-// Only penalties and red cards are used (incidents with a pl_detail field).
-// Correct answers follow the IFAB Laws of the Game. By default the Laws answer is the
-// final VAR outcome; data/quiz/law-overrides.json lists cases where the Laws say otherwise.
+// Inputs: data/varlog/mwNN.js (incidents), data/quiz/kmi-details.txt (what happened, per the
+// PL KMI reports), data/quiz/var-final.json and data/quiz/law-overrides.json.
+// Only penalties and red cards are used. The Laws answer is VAR's final call unless
+// law-overrides.json says the Laws say otherwise. Any mismatch in the data stops the build.
+// Usage: node scripts/build-quiz.js [outputDir]   (default: repo root; the deploy uses _site)
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const all = JSON.parse(fs.readFileSync(path.join(root, 'data/quiz/incidents-pl2627.json'), 'utf8'));
-const overrides = JSON.parse(fs.readFileSync(path.join(root, 'data/quiz/law-overrides.json'), 'utf8'));
-const items = all.filter((x) => x.pl_detail);
+const outDir = path.resolve(process.argv[2] || root);
+const readJSON = (f) => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+
+function fail(msg) { throw new Error('build-quiz: ' + msg); }
+
+// ---- incidents from the VAR log
+const rounds = [];
+global.VARLog = { addRound: (r) => rounds.push(r) };
+const logDir = path.join(root, 'data/varlog');
+for (const f of fs.readdirSync(logDir).filter((f) => /^mw\d+\.js$/.test(f)).sort()) require(path.join(logDir, f));
+const incidents = [];
+for (const r of rounds.sort((a, b) => a.round - b.round)) {
+  r.incidents.forEach((i, n) => incidents.push({
+    id: `r${String(r.round).padStart(2, '0')}-${String(n + 1).padStart(3, '0')}`,
+    round: r.round, home: i.home, away: i.away, time: i.time, kind: i.kind,
+    decision: i.text, overturned: !!i.overturned, source: r.source.url,
+  }));
+}
+const isRed = (d) => /red card|sending off|DOGSO|second yellow|second caution/i.test(d);
+const items = incidents.filter((x) => !/offside/i.test(x.decision) && (x.kind === 'penalty' || x.kind === 'card' || isRed(x.decision)));
+
+// ---- what happened, from kmi-details.txt (round|home|time[#2]|player|lead|description)
+const normTime = (t) => t.replace(/\s/g, '').replace(/^(45|90)\+/, '$1:00+').replace(/\+0?(\d+):/, '+$1:');
+const details = fs.readFileSync(path.join(root, 'data/quiz/kmi-details.txt'), 'utf8').split('\n')
+  .filter((l) => l.trim() && !l.startsWith('#'))
+  .map((l) => {
+    const [r, home, t, player, lead, text] = l.split('|');
+    return { round: +r, home, time: normTime(t.replace('#2', '')), second: t.includes('#2'), player, lead, text, used: false };
+  });
+const seen = {};
+for (const x of items) {
+  const t = normTime(x.time);
+  const k = `${x.round}|${x.home}|${t}`;
+  seen[k] = (seen[k] || 0) + 1;
+  const d = details.find((r) => !r.used && r.round === x.round && x.home.startsWith(r.home) && r.time === t && r.second === (seen[k] > 1));
+  if (!d) fail(`no kmi-details line for ${x.id} (${x.home} ${x.time} ${x.decision})`);
+  if (!x.decision.includes(d.player)) fail(`kmi-details player "${d.player}" does not match ${x.id}: ${x.decision}`);
+  d.used = true;
+  x.detail = d.text;
+  x.lead = d.lead;
+}
+
+// ---- checked lookup tables
+function checkedTable(file) {
+  const t = readJSON(file);
+  delete t._about;
+  for (const [id, e] of Object.entries(t)) {
+    const x = incidents.find((i) => i.id === id);
+    if (!x) fail(`${file}: ${id} is not in the VAR log`);
+    if (x.time !== e.time || !x.decision.includes(e.match)) fail(`${file}: ${id} expected "${e.match}" at ${e.time}, log has "${x.decision}" at ${x.time}`);
+  }
+  return t;
+}
+const varFinal = checkedTable('data/quiz/var-final.json');
+const overrides = checkedTable('data/quiz/law-overrides.json');
 
 const CLUBS = {
   'Arsenal': 'arsenal', 'Aston Villa': 'aston-villa', 'Bournemouth': 'bournemouth', 'Brentford': 'brentford',
@@ -16,12 +70,6 @@ const CLUBS = {
   'Everton': 'everton', 'Fulham': 'fulham', 'Hull City': 'hull', 'Ipswich Town': 'ipswich', 'Leeds United': 'leeds',
   'Liverpool': 'liverpool', 'Manchester City': 'man-city', 'Manchester United': 'man-utd', 'Newcastle United': 'newcastle',
   'Nottingham Forest': 'nottingham-forest', 'Sunderland': 'sunderland', 'Tottenham Hotspur': 'tottenham',
-};
-
-// Final VAR outcome for overturned incidents (log text is sometimes the on-field call, sometimes the result).
-const OVERTURNED_FINAL = {
-  'r01-015': true, 'r02-023': false, 'r06-010': true, 'r07-009': true, 'r07-011': false, 'r07-012': true,
-  'r09-004': true, 'r09-010': true, 'r09-024': true, 'r09-027': true, 'r10-017': true,
 };
 
 const LAW = {
@@ -42,12 +90,15 @@ function typeOf(x) {
 const OPTIONS = { pen: ['Penalty', 'No penalty'], red: ['Red card', 'No red card'], second: ['Second yellow', 'No second yellow'] };
 
 function varSaysYes(x) {
-  if (x.overturned) return OVERTURNED_FINAL[x.id];
+  if (x.overturned) {
+    if (!varFinal[x.id]) fail(`${x.id} is overturned but has no entry in data/quiz/var-final.json: ${x.decision}`);
+    return varFinal[x.id].final;
+  }
   return !/^(No |Penalty not awarded|Penalty overturned)/i.test(x.decision);
 }
 
 function lawKey(x, t) {
-  if (/offside/i.test(x.pl_detail)) return 'offside';
+  if (/offside/i.test(x.detail)) return 'offside';
   if (/DOGSO/i.test(x.decision)) return 'dogso';
   if (t === 'second') return 'caution';
   if (t === 'red') return 'red';
@@ -79,7 +130,7 @@ function minute(t) {
 // Neutral pre-pick text: keep factual sentences, drop ones that give away the call.
 function setup(x) {
   const give = /VAR|yellow|red card|threshold|no further detail|penalty|second caution|booked|upgraded|overturn|check|PL sheet|log says|reviewed|considered|offside|outside the area|exaggerat/i;
-  const s = x.pl_detail.split(/(?<=\.)\s+/).filter((p) => !give.test(p));
+  const s = x.detail.split(/(?<=\.)\s+/).filter((p) => !give.test(p));
   return s.join(' ');
 }
 
@@ -104,24 +155,12 @@ const cards = items.map((x) => {
     title: title(x), setup: setup(x),
     options: OPTIONS[t], varYes, lawYes,
     varText: finalText(t, varYes) + (x.overturned ? ' (changed after a VAR review)' : ''),
-    detail: x.pl_detail, lawTitle: LAW[key][0], lawText: LAW[key][1],
+    detail: x.detail, lawTitle: LAW[key][0], lawText: LAW[key][1],
     reason: ov ? ov.reason : '',
-    source: x.source_round,
+    source: x.source,
   };
 });
 
-const CSS = fs.readFileSync(path.join(root, 'chelsea-liverpool-pl2627.html'), 'utf8').match(/<style>([\s\S]*?)<\/style>/)[1] + `
-  .nav { display:flex; flex-wrap:wrap; gap:8px; }
-  .nav a { background:#fff; color:var(--ink); border:2px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:6px 10px; font-weight:900; font-size:13px; text-decoration:none; }
-  .nav a.on { background:var(--yellow); }
-  .score { position:sticky; top:46px; z-index:5; justify-self:start; background:var(--yellow); color:var(--ink); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:6px 12px; font-weight:900; }
-  .match { font-weight:900; }
-  .setup { color:#333; }
-  button.wrong { background:#ffd1d4; }
-  .result.win { color:#15803d; } .result.lose { color:var(--red); }
-  .ad { min-height:100px; }
-  h3 { font:400 15px 'Archivo Black', sans-serif; text-transform:uppercase; margin:10px 0 0; color:#fff; }
-`;
 
 function page({ file, heading, sub, list, navKind }) {
   const gwNav = Array.from({ length: 10 }, (_, i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
@@ -155,7 +194,7 @@ function page({ file, heading, sub, list, navKind }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
-<style>${CSS}</style>
+<link rel="stylesheet" href="css/quiz.css?v=dev">
 ${HEAD_TAGS}</head>
 <body>
 <header class="bar">
@@ -224,7 +263,8 @@ ${HEAD_TAGS}</head>
 }
 
 const written = [];
-function out(file, html) { fs.writeFileSync(path.join(root, file + '.html'), html); written.push(file); }
+fs.mkdirSync(outDir, { recursive: true });
+function out(file, html) { fs.writeFileSync(path.join(outDir, file + '.html'), html); written.push(file); }
 
 for (let r = 1; r <= 10; r++) {
   out(`gw${r}-pl2627`, page({ file: `gw${r}-pl2627`, heading: `Gameweek ${r}`, sub: 'penalty or not?', list: cards.filter((c) => c.round === r) }));
@@ -233,4 +273,6 @@ for (const [name, slug] of Object.entries(CLUBS)) {
   out(`${slug}-pl2627`, page({ file: `${slug}-pl2627`, heading: name, sub: 'every big call', list: cards.filter((c) => c.home === name || c.away === name) }));
 }
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from Gameweeks 1–10. Pick a gameweek or a club.</p>`));
+// Every card needs an answer of each kind.
+for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);
 console.log(`${cards.length} cards, ${written.length} pages, ${Object.keys(overrides).length} Laws overrides`);

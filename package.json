@@ -6,6 +6,7 @@
   "scripts": {
     "validate": "node scripts/validate-week.js",
     "build": "node scripts/build-single.js",
+    "quiz": "node scripts/build-quiz.js",
     "serve": "python3 -m http.server 8000"
   },
   "license": "MIT"

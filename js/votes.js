@@ -20,9 +20,25 @@
     });
   }
 
+  // A random id per browser, shared with the leaderboard. No accounts.
+  function deviceId() {
+    let id = null;
+    try {
+      id = localStorage.getItem('varroom:device');
+    } catch (e) { /* storage blocked */ }
+    if (!id) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      try {
+        localStorage.setItem('varroom:device', id);
+      } catch (e) { /* the id only lasts this visit */ }
+    }
+    return id;
+  }
+
   const memoKey = (incidentId) => `varroom:vote:${incidentId}`;
 
-  // One vote per incident per browser. This stops casual repeats, not a determined person.
+  // One vote per incident per device. The server enforces this too (vote_log primary key).
   function alreadyVoted(incidentId) {
     try {
       return !!localStorage.getItem(memoKey(incidentId));
@@ -43,7 +59,7 @@
       return rpc('incident_counts', { p_puzzle: puzzleId, p_incident: incidentId });
     }
     remember(incidentId, optionId);
-    return rpc('cast_vote', { p_puzzle: puzzleId, p_incident: incidentId, p_option: optionId });
+    return rpc('cast_vote', { p_puzzle: puzzleId, p_incident: incidentId, p_option: optionId, p_device: deviceId() });
   }
 
   // Builds the "XX% of fans agree with you" line and a bar per option.
@@ -66,5 +82,5 @@
     return `<p class="fans-line"><b>${pct}% of fans</b> agree with you.</p><div class="fan-bars">${bars}</div>`;
   }
 
-  window.VARVotes = { enabled, submit, render };
+  window.VARVotes = { enabled, submit, render, rpc, deviceId };
 })();

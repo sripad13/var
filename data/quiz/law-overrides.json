@@ -1,30 +1,14 @@
 {
-  "r02-026": {
-    "law": "yes",
-    "reason": "Maatsen made clear contact with Guimaraes' standing leg without touching the ball. That is a careless trip under Law 12, so a penalty."
-  },
-  "r09-019": {
-    "law": "yes",
-    "reason": "Mendy held O'Shea in a sustained way. Holding an opponent is a direct free kick offence under Law 12, whatever the force, so a penalty."
-  },
-  "r09-030": {
-    "law": "yes",
-    "reason": "Timber held Isak. Holding is a direct free kick offence under Law 12 even when brief, so a penalty."
-  },
-  "r10-002": {
-    "law": "yes",
-    "reason": "Tarkowski held Yirenkyi by the hair as he went for the ball. Holding is a direct free kick offence under Law 12, so a penalty."
-  },
-  "r10-023": {
-    "law": "no",
-    "reason": "Ouattara stepped across Cook, who made no challenge. With no careless, reckless or excessive action by Cook, there is no foul under Law 12."
-  },
-  "r08-004": {
-    "law": "yes",
-    "reason": "Anderson moved across to block Manzambi without trying to play the ball. Impeding an opponent with contact is a direct free kick offence under Law 12, so a penalty."
-  },
-  "r09-005": {
-    "law": "yes",
-    "reason": "VAR gave the penalty because the tackle was reckless. Under Law 12 a reckless foul is always a caution, and Martinez was already booked (the PL sheet lists this as a second-caution decision), so it should have been a second yellow and a red card."
-  }
+  "_about": "Cases where the Laws of the Game answer differs from VAR's final call. 'match' must appear in the incident's log text and 'time' must equal its time, or the build stops. law: yes = penalty / red / second yellow.",
+  "r01-018": { "time": "78:53", "match": "McGinn (AVL) on Osman", "law": "yes", "reason": "McGinn stepped into the challenge and made contact with Osman without playing the ball. That is at least a careless kick or trip under Law 12, so a penalty." },
+  "r02-026": { "time": "90:00+7:27", "match": "Maatsen (AVL) on Guimaraes", "law": "yes", "reason": "Maatsen made clear contact with Guimaraes' standing leg without touching the ball. That is a careless trip under Law 12, so a penalty." },
+  "r03-002": { "time": "44:56", "match": "Fatawu (IPS) on Gakpo", "law": "yes", "reason": "Fatawu made contact with Gakpo after the ball had gone. A late challenge is still a foul under Law 12 when it is careless, and the ball being gone does not excuse it, so a penalty." },
+  "r08-004": { "time": "29:23", "match": "Anderson (MCI) on Manzambi", "law": "yes", "reason": "Anderson moved across to block Manzambi without trying to play the ball. Impeding an opponent with contact is a direct free kick offence under Law 12, so a penalty." },
+  "r08-020": { "time": "82:04", "match": "Jacquet (LIV) on Kostoulas", "law": "yes", "reason": "Jacquet made contact with Kostoulas after the shot had gone. A late challenge is still a foul under Law 12 when it is careless, so a penalty." },
+  "r09-005": { "time": "59:58", "match": "Martinez (MUN) on Fofana", "law": "yes", "reason": "VAR gave the penalty because the tackle was reckless. Under Law 12 a reckless foul is always a caution, and Martinez was already booked (the PL sheet lists this as a second-caution decision), so it should have been a second yellow and a red card." },
+  "r09-019": { "time": "17:31", "match": "Mendy (HUL) on O'Shea", "law": "yes", "reason": "Mendy held O'Shea in a sustained way. Holding an opponent is a direct free kick offence under Law 12, whatever the force, so a penalty." },
+  "r09-030": { "time": "19:57", "match": "Timber (ARS) on Isak", "law": "yes", "reason": "Timber held Isak. Holding is a direct free kick offence under Law 12 even when brief, so a penalty." },
+  "r10-002": { "time": "37:54", "match": "Tarkowski (EVE) on Yirenkyi", "law": "yes", "reason": "Tarkowski held Yirenkyi by the hair as he went for the ball. Holding is a direct free kick offence under Law 12, so a penalty." },
+  "r10-022": { "time": "92:35", "match": "Kerkez (LIV) on Osorio", "law": "no", "reason": "Kerkez and Osorio both jumped and the contact came from the two jumps. Nothing shows Kerkez jumping at Osorio carelessly, recklessly or with excessive force, so no foul under Law 12 and no penalty." },
+  "r10-023": { "time": "71:01", "match": "Cook (BOU) on Ouattara", "law": "no", "reason": "Ouattara stepped across Cook, who made no challenge. With no careless, reckless or excessive action by Cook, there is no foul under Law 12." }
 }

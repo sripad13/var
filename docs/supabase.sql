@@ -1,34 +1,20 @@
 -- Run once in the Supabase SQL editor for the VAR Room project.
--- The table is private (RLS on, no policies). Only these two functions touch it.
+-- The tables are private (RLS on, no policies). Only the functions below touch them.
 
-create table if not exists public.votes (
-  puzzle_id   text    not null,
-  incident_id text    not null,
-  option_id   text    not null,
-  n           integer not null default 0,
-  primary key (puzzle_id, incident_id, option_id)
+-- One row per device per incident, so a vote can't be repeated by calling the
+-- function directly. Counts are worked out from these rows.
+create table if not exists public.vote_log (
+  puzzle_id   text not null,
+  incident_id text not null,
+  device_id   text not null,
+  option_id   text not null,
+  primary key (puzzle_id, incident_id, device_id)
 );
 
-alter table public.votes enable row level security;
+alter table public.vote_log enable row level security;
 
-create or replace function public.cast_vote(p_puzzle text, p_incident text, p_option text)
-returns table (option_id text, votes integer)
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if p_puzzle !~ '^\d{4}-\d{2}-\d{2}$' or length(p_incident) > 64 or length(p_option) > 64 then
-    raise exception 'bad input';
-  end if;
-  insert into public.votes as v (puzzle_id, incident_id, option_id, n)
-  values (p_puzzle, p_incident, p_option, 1)
-  on conflict (puzzle_id, incident_id, option_id)
-  do update set n = v.n + 1;
-  return query
-    select x.option_id, x.n from public.votes x
-    where x.puzzle_id = p_puzzle and x.incident_id = p_incident;
-end $$;
+-- Replaces the old 3-argument version that counted every call.
+drop function if exists public.cast_vote(text, text, text);
 
 create or replace function public.incident_counts(p_puzzle text, p_incident text)
 returns table (option_id text, votes integer)
@@ -36,11 +22,31 @@ language sql
 security definer
 set search_path = public
 as $$
-  select x.option_id, x.n from public.votes x
-  where x.puzzle_id = p_puzzle and x.incident_id = p_incident;
+  select x.option_id, count(*)::integer from public.vote_log x
+  where x.puzzle_id = p_puzzle and x.incident_id = p_incident
+  group by x.option_id;
 $$;
 
-grant execute on function public.cast_vote(text, text, text) to anon;
+create or replace function public.cast_vote(p_puzzle text, p_incident text, p_option text, p_device text)
+returns table (option_id text, votes integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if p_puzzle !~ '^\d{4}-\d{2}-\d{2}$'
+     or p_incident !~ '^[A-Za-z0-9_-]{1,64}$'
+     or p_option !~ '^[A-Za-z0-9_-]{1,32}$'
+     or length(p_device) < 16 or length(p_device) > 64 then
+    raise exception 'bad input';
+  end if;
+  insert into public.vote_log (puzzle_id, incident_id, device_id, option_id)
+  values (p_puzzle, p_incident, p_device, p_option)
+  on conflict (puzzle_id, incident_id, device_id) do nothing;
+  return query select * from public.incident_counts(p_puzzle, p_incident);
+end $$;
+
+grant execute on function public.cast_vote(text, text, text, text) to anon;
 grant execute on function public.incident_counts(text, text) to anon;
 
 -- ---------------------------------------------------------------- leaderboard

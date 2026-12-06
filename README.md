@@ -27,6 +27,7 @@ Every push to `main` is validated and deployed by `.github/workflows/pages.yml` 
 |---|---|
 | `npm run validate` | Checks every week file: schema, scoring, keyframes, offside-line zoom |
 | `npm run build` | Writes `dist/var-room.html`, a single self-contained file |
+| `npm run quiz` | Builds the 2026/27 quiz pages (`/pl2627`, `/gwN-pl2627`, `/<club>-pl2627`) into the repo root for a local preview. The deploy builds them into `_site`; they are not committed. Answers: `data/quiz/law-overrides.json` and `data/quiz/var-final.json` |
 
 ## Controls
 

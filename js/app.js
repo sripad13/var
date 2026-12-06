@@ -428,9 +428,9 @@
   }
 
   // ---------------------------------------------------------------- leaderboard
-  function boardRows(rows, mine, total) {
+  function boardRows(rows, mine, myRank) {
     const list = rows.map((r) => {
-      const me = r.nickname === mine && r.total === total;
+      const me = r.rank === myRank && r.nickname === mine;
       return `<li class="${me ? 'me' : ''}"><span>${r.rank}</span><b>${esc(r.nickname)}</b><em>${r.total}</em></li>`;
     });
     return list.join('') || '<li class="empty">No scores yet. Be the first.</li>';
@@ -451,9 +451,10 @@
     const list = document.getElementById('boardlist');
     const msg = document.getElementById('boardmsg');
     let mine = VARBoard.nickname();
+    let myRank = null;
     const refresh = () =>
       VARBoard.top(week.id)
-        .then((rows) => { list.innerHTML = boardRows(rows, mine, total); })
+        .then((rows) => { list.innerHTML = boardRows(rows, mine, myRank); })
         .catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
 
     document.getElementById('nickform').onsubmit = (e) => {
@@ -467,6 +468,7 @@
       mine = nick;
       VARBoard.submit(week.id, nick, total)
         .then((rank) => {
+          myRank = rank;
           msg.textContent = `You are #${rank} on today's board.`;
           return refresh();
         })

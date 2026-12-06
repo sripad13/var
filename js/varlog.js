@@ -36,7 +36,7 @@
         <b>${esc(i.text)}</b>
         <small>${esc(i.home)} v ${esc(i.away)}</small>
       </div>
-      <span class="lg-var ${cls}">${esc(i.overturned ? i.note : i.note)}</span>
+      <span class="lg-var ${cls}">${esc(i.note)}</span>
     </li>`;
   }
 
