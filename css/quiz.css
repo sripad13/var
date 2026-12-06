@@ -61,13 +61,8 @@
   .pop-card .pop-x { box-shadow:none; border:0; padding:4px 8px; width:auto; min-height:0; background:none; }
   .pop-board { border-top:3px solid var(--ink); padding-top:12px; display:grid; gap:8px; }
   .pop-board h3 { margin:0; font:400 20px 'Archivo Black', sans-serif; text-transform:uppercase; color:var(--ink); }
-  .pb-sub, .pb-note { margin:0; font-size:13px; color:#4b5563; } .pb-note a { color:inherit; }
+  .pb-sub { margin:0; font-size:13px; color:#4b5563; }
   .pb-msg { margin:0; font-weight:800; } .pb-msg small { display:block; font-weight:500; color:#4b5563; }
-  .pb-form { display:grid; gap:8px; }
-  .pb-form label { display:grid; gap:3px; font-size:13px; font-weight:800; }
-  .pb-form .req { color:#c1121f; font-weight:600; } .pb-form .opt { color:#4b5563; font-weight:600; }
-  .pb-form input, .pb-form select { font:500 15px system-ui, sans-serif; padding:9px 10px; border:2px solid var(--ink); background:#fff; color:var(--ink); }
-  .pb-err { margin:0; color:#c1121f; font-size:13px; font-weight:700; min-height:1em; }
   .pb-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
   .pb-list li { display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:center; padding:6px 8px; border:2px solid var(--ink); background:#fff; }
   .pb-list li.me { background:var(--yellow); }

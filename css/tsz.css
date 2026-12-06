@@ -54,3 +54,19 @@
   .tsz-dd.open .tsz-menu { display: block; }
   .tsz-pop { position: fixed; top: 68px; left: 10px; right: 10px; width: auto; }
 }
+
+/* Sign-up form and start-of-game gate (js/board.js), used on every VAR Room page. */
+.vr-gate { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .7); display: grid; place-items: center; padding: 16px; }
+.vr-card { position: relative; width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: #fff; color: #111; border: 3px solid #111; box-shadow: 6px 6px 0 #111; padding: 20px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.vr-card h2 { margin: 0 0 10px; font: 400 26px/1.05 'Archivo Black', system-ui, sans-serif; text-transform: uppercase; }
+.vr-close { position: absolute; top: 6px; right: 10px; border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #111; padding: 4px 6px; box-shadow: none; }
+.vr-signup { display: grid; gap: 10px; color: #111; text-align: left; }
+.vr-signup label { display: grid; gap: 4px; }
+.vr-lab { font-size: 13px; font-weight: 800; }
+.vr-req { color: #c1121f; font-weight: 600; } .vr-opt { color: #4b5563; font-weight: 600; }
+.vr-signup input, .vr-signup select { font: 500 15px system-ui, sans-serif; padding: 10px; border: 2px solid #111; background: #fff; color: #111; border-radius: 0; width: 100%; box-sizing: border-box; }
+.vr-gx { display: flex; align-items: center; gap: 6px; font-weight: 800; } .vr-gx input { flex: 1; }
+.vr-note { margin: 0; font-size: 13px; color: #4b5563; } .vr-note a { color: inherit; }
+.vr-err { margin: 0; color: #c1121f; font-size: 13px; font-weight: 700; min-height: 1em; }
+.vr-go { font: 400 16px 'Archivo Black', system-ui, sans-serif; text-transform: uppercase; padding: 12px; background: #ffd60a; color: #111; border: 3px solid #111; box-shadow: 4px 4px 0 #111; cursor: pointer; }
+.vr-go:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #111; }

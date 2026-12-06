@@ -140,7 +140,8 @@
         <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> pick an answer · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
       </section>`;
     const play = document.getElementById('play-day');
-    if (play) play.onclick = () => startWeek(week, false);
+    // Name and country first, so the result can go on the board (skipped if signed up or the board is off).
+    if (play) play.onclick = () => (isToday && window.VARBoard ? VARBoard.gate(() => startWeek(week, false)) : startWeek(week, false));
     const again = document.getElementById('practice');
     if (again) again.onclick = () => startWeek(week, true);
     const sh = document.getElementById('share-day');
@@ -451,33 +452,8 @@
     };
 
     const form = (P) => {
-      const opts = B.COUNTRIES.map((c) => `<option${P && P.country === c ? ' selected' : ''}>${esc(c)}</option>`).join('');
-      me.innerHTML = `<form id="signup" class="signup" novalidate>
-          <p class="signup-sub">Get on the board. No account or password needed. Your name and country could appear on the leaderboard.</p>
-          <label>Name <span class="req">required</span><input id="sg-name" maxlength="20" autocomplete="nickname" value="${esc(P ? P.name : '')}"></label>
-          <label>Country <span class="req">required</span><select id="sg-country"><option value="">Choose your country</option>${opts}</select></label>
-          <label>X username <span class="opt">(optional)</span><span class="gx"><span>@</span><input id="sg-x" maxlength="15" autocomplete="off" placeholder="yourhandle" value="${esc(P ? P.x || '' : '')}"></span></label>
-          <label>Email <span class="opt">(optional)</span><input id="sg-email" type="email" maxlength="80" autocomplete="email" placeholder="you@example.com"></label>
-          <p class="signup-note">Enter email for The Sportzine newsletter. We promise no spam. By signing up you agree to our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>
-          <p class="signup-err" id="sg-err" role="alert"></p>
-          <button class="btn primary" type="submit">Post my score</button>
-        </form>`;
-      document.getElementById('signup').onsubmit = (e) => {
-        e.preventDefault();
-        const p = {
-          name: document.getElementById('sg-name').value.replace(/[<>"'`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20),
-          country: document.getElementById('sg-country').value,
-          x: document.getElementById('sg-x').value.trim().replace(/^@+/, ''),
-          email: document.getElementById('sg-email').value.trim(),
-        };
-        const bad = B.check(p);
-        if (bad) { document.getElementById('sg-err').textContent = bad; return; }
-        const isNew = !B.profile();
-        B.setProfile(p);
-        if (typeof gtag === 'function') gtag('event', isNew ? 'profile_created' : 'profile_updated', { has_email: !!p.email, has_x: !!p.x });
-        signedIn();
-        post();
-      };
+      me.innerHTML = B.formHTML(P, 'Post my score');
+      B.bindForm(me.querySelector('form'), () => { signedIn(); post(); });
     };
     const signedIn = () => {
       const P = B.profile();

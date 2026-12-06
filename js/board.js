@@ -87,6 +87,62 @@
     return api({ board: set });
   }
 
+
+  // Sign-up form, the same everywhere: name and country required, X and email optional.
+  // formHTML() is used in the start-of-game gate and as a fallback on the boards.
+  const escH = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function formHTML(P, button) {
+    const opts = COUNTRIES.map((c) => `<option${P && P.country === c ? ' selected' : ''}>${escH(c)}</option>`).join('');
+    return `<form class="vr-signup" novalidate>
+        <p class="vr-note">No account or password needed. Your name and country could appear on the leaderboard. Email is for The Sportzine newsletter, no spam. See our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>
+        <label><span class="vr-lab">Name <span class="vr-req">(required)</span></span><input name="name" maxlength="20" autocomplete="nickname" value="${escH(P && P.name)}"></label>
+        <label><span class="vr-lab">Country <span class="vr-req">(required)</span></span><select name="country"><option value="">Choose your country</option>${opts}</select></label>
+        <label><span class="vr-lab">X username <span class="vr-opt">(optional)</span></span><span class="vr-gx"><span>@</span><input name="x" maxlength="15" placeholder="yourhandle" autocomplete="off" value="${escH(P && P.x)}"></span></label>
+        <label><span class="vr-lab">Email <span class="vr-opt">(optional)</span></span><input name="email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email"></label>
+        <p class="vr-err" role="alert"></p>
+        <button class="vr-go" type="submit">${escH(button)}</button>
+      </form>`;
+  }
+  // Wires a form from formHTML(); calls done() once a valid profile is saved.
+  function bindForm(form, done) {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const p = {
+        name: form.name.value.replace(/[<>"'\x60]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20),
+        country: form.country.value,
+        x: form.x.value.trim().replace(/^@+/, ''),
+        email: form.email.value.trim(),
+      };
+      const bad = check(p);
+      if (bad) { form.querySelector('.vr-err').textContent = bad; return; }
+      const isNew = !profile();
+      setProfile(p);
+      if (typeof gtag === 'function') gtag('event', isNew ? 'profile_created' : 'profile_updated', { has_email: !!p.email, has_x: !!p.x });
+      done(profile());
+    };
+  }
+  // Asks for name and country before play. Runs then() straight away when signed up already
+  // or when the leaderboard is off.
+  function gate(then) {
+    if (!enabled || profile()) { then(); return; }
+    let wrap = document.getElementById('vr-gate');
+    if (wrap) wrap.remove();
+    wrap = document.createElement('div');
+    wrap.id = 'vr-gate';
+    wrap.className = 'vr-gate';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'true');
+    wrap.setAttribute('aria-labelledby', 'vr-gate-t');
+    wrap.innerHTML = `<div class="vr-card"><button class="vr-close" type="button" aria-label="Close">×</button>
+      <h2 id="vr-gate-t">Before your first call</h2>${formHTML(null, 'Start')}</div>`;
+    document.body.appendChild(wrap);
+    document.body.style.overflow = 'hidden';
+    const close = () => { wrap.remove(); document.body.style.overflow = ''; };
+    wrap.querySelector('.vr-close').onclick = close;
+    bindForm(wrap.querySelector('form'), () => { close(); then(); });
+    setTimeout(() => wrap.querySelector('input[name="name"]').focus(), 30);
+  }
+
   if (enabled) sync();
-  window.VARBoard = { enabled, COUNTRIES, profile, setProfile, check, submit, top, submitSet, topSet };
+  window.VARBoard = { enabled, COUNTRIES, profile, setProfile, check, submit, top, submitSet, topSet, gate, formHTML, bindForm };
 })();

@@ -258,6 +258,8 @@ ${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => 
     const reveal = card.querySelector('.reveal');
     card.querySelectorAll('.choices button').forEach((btn) => {
       btn.addEventListener('click', () => {
+        // Pages with a board ask for name and country at the first call, then make it.
+        if (SHARE && SHARE.board && window.VARBoard && VARBoard.enabled && !VARBoard.profile()) { VARBoard.gate(() => btn.click()); return; }
         const pickYes = btn.dataset.pick === 'yes';
         const lawLabel = d.l ? d.o[0] : d.o[1];
         card.querySelectorAll('.choices button').forEach((b) => {
@@ -336,24 +338,9 @@ ${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => 
       });
     };
     if (B.profile()) { post(); return; }
-    const opts = B.COUNTRIES.map((c) => '<option>' + esc(c) + '</option>').join('');
-    el.innerHTML = head + '<form class="pb-form" novalidate>' +
-      '<label>Name <span class="req">required</span><input name="name" maxlength="20" autocomplete="nickname"></label>' +
-      '<label>Country <span class="req">required</span><select name="country"><option value="">Choose your country</option>' + opts + '</select></label>' +
-      '<label>X username <span class="opt">(optional)</span><input name="x" maxlength="15" placeholder="yourhandle" autocomplete="off"></label>' +
-      '<label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email"></label>' +
-      '<p class="pb-note">No account or password needed. Your name and country could appear on the leaderboard. Email is for The Sportzine newsletter, no spam. See our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>' +
-      '<p class="pb-err" role="alert"></p><button class="pop-btn" type="submit">Post my score</button></form>';
-    B.topSet(SHARE.board).then((rows) => { if (el.querySelector('.pb-form')) el.insertAdjacentHTML('beforeend', list(rows, null)); }).catch(() => {});
-    el.querySelector('.pb-form').onsubmit = (e) => {
-      e.preventDefault();
-      const f = e.currentTarget;
-      const p = { name: f.name.value.replace(/[<>"'\\x60]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 20), country: f.country.value, x: f.x.value.trim().replace(/^@+/, ''), email: f.email.value.trim() };
-      const bad = B.check(p);
-      if (bad) { f.querySelector('.pb-err').textContent = bad; return; }
-      B.setProfile(p);
-      post();
-    };
+    el.innerHTML = head + B.formHTML(null, 'Post my score');
+    B.topSet(SHARE.board).then((rows) => { if (el.querySelector('form')) el.insertAdjacentHTML('beforeend', list(rows, null)); }).catch(() => {});
+    B.bindForm(el.querySelector('form'), post);
   }
 
   // End-of-quiz share popup (pages built with a share option).
