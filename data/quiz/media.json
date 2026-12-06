@@ -1,3 +1,13 @@
 {
-  "_about": "Clips and photos shown on an incident card before the poll. Key = incident id (see docs/quiz-incidents.txt or the card's data). Each item is { \"reddit\": \"https://www.reddit.com/r/<sub>/comments/<id>/...\" } (video only, no title) or { \"x\": \"https://x.com/<user>/status/<id>\" } or { \"img\": \"https://... or img/<file>\", \"alt\": \"what it shows\", \"credit\": \"Photo: ...\" }."
+  "_about": "Clips and photos shown on an incident card before the poll. Key = incident id (see docs/quiz-incidents.txt or the card's data). Each item is { \"reddit\": \"https://www.reddit.com/r/<sub>/comments/<id>/...\" } (video only, no title) or { \"x\": \"https://x.com/<user>/status/<id>\" } or { \"img\": \"https://... or img/<file>\", \"alt\": \"what it shows\", \"credit\": \"Photo: ...\" }.",
+  "r02-026": [
+    {
+      "reddit": "https://www.reddit.com/r/soccer/comments/1w3t7j6/aston_villa_vs_arsenal_penalty_shout/"
+    }
+  ],
+  "r02-027": [
+    {
+      "reddit": "https://www.reddit.com/r/soccer/comments/1w3t7j6/aston_villa_vs_arsenal_penalty_shout/"
+    }
+  ]
 }
