@@ -181,7 +181,7 @@ const cards = items.map((x) => {
 });
 
 
-function page({ file, heading, sub, list, title, html, bare, share, h1 }) {
+function page({ file, heading, sub, list, title, html, bare, share, h1, script, boardJs }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -236,7 +236,7 @@ ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-
     <p class="label">Quiz complete</p>
     <h2 id="pop-t" data-role="pop-title"></h2>
     <p class="pop-score" data-role="pop-score"></p>
-    <pre class="pop-text" data-role="pop-text"></pre>
+    <pre class="pop-text" data-role="pop-text" hidden></pre>
     <div class="pop-actions">
       <a class="pop-btn x" data-role="pop-x" target="_blank" rel="noopener">Post on X</a>
       <button class="pop-btn" data-role="pop-share" type="button">Share</button>
@@ -247,7 +247,7 @@ ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-
 <script src="js/tsz.js?v=dev"></script>
 <script src="js/config.js?v=dev"></script>
 <script src="js/votes.js?v=dev"></script>
-${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
+${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
   const DATA = ${JSON.stringify(data)};
   let you = 0, varScore = 0, done = 0;
   const SHARE = ${JSON.stringify(share || null)};
@@ -316,29 +316,22 @@ ${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => 
     const el = document.getElementById('pop-board');
     if (!el || !window.VARBoard || !VARBoard.enabled) return;
     const B = VARBoard, n = DATA.length;
-    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const link = '<a class="pb-link" href="' + SHARE.board + '-leaderboard">See the full leaderboard →</a>';
     el.hidden = false;
-    const list = (rows, myRank) => '<ol class="pb-list">' + (rows.slice(0, 10).map((r, i) =>
-      '<li' + (i + 1 === myRank ? ' class="me"' : '') + '><span>' + (i + 1) + '</span><span class="pb-who"><b>' + esc(r.name) + '</b><small>' + esc(r.country) +
-      (r.x ? ' · @' + esc(r.x) : '') + '</small></span><em>' + r.correct + '/' + r.answered + '</em></li>').join('') || '<li class="pb-empty">No one yet. Be the first.</li>') + '</ol>';
-    const head = '<h3>Leaderboard</h3><p class="pb-sub">Calls right on this page. Your first full go counts.</p>';
     const post = () => {
-      el.innerHTML = head + '<p class="pb-msg">Saving…</p>';
+      el.innerHTML = '<p class="pb-msg">Saving your score…</p>';
       B.submitSet(SHARE.board, you, n).then((d) => {
-        const msg = d.already
-          ? 'Only your first go counts: ' + d.mine.correct + '/' + d.mine.answered + ', #' + d.rank + '.'
-          : 'You’re #' + d.rank + ' with ' + you + '/' + n + '.';
-        const P = B.profile();
-        el.innerHTML = head + '<p class="pb-msg">' + msg + ' <small>Playing as ' + esc(P.name) + '</small></p>' + list(d.top, d.rank);
+        el.innerHTML = '<p class="pb-msg">' + (d.already
+          ? 'Your first go counts: ' + d.mine.correct + '/' + d.mine.answered + ', <b>#' + d.rank + '</b> on the leaderboard.'
+          : 'You’re <b>#' + d.rank + '</b> on the leaderboard with ' + you + '/' + n + '.') + '</p>' + link;
         if (typeof gtag === 'function') gtag('event', 'leaderboard_submit', { board: SHARE.board, correct: you });
       }).catch(() => {
-        el.innerHTML = head + '<p class="pb-msg">Could not save your result. <button type="button" class="pb-retry">Retry</button></p>';
+        el.innerHTML = '<p class="pb-msg">Could not save your score. <button type="button" class="pb-retry">Retry</button></p>' + link;
         el.querySelector('.pb-retry').onclick = post;
       });
     };
     if (B.profile()) { post(); return; }
-    el.innerHTML = head + B.formHTML(null, 'Post my score');
-    B.topSet(SHARE.board).then((rows) => { if (el.querySelector('form')) el.insertAdjacentHTML('beforeend', list(rows, null)); }).catch(() => {});
+    el.innerHTML = B.formHTML(null, 'Post my score');
     B.bindForm(el.querySelector('form'), post);
   }
 
@@ -373,7 +366,7 @@ ${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => 
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
 </script>
-</body>
+${script ? `<script>${script}</script>\n` : ''}</body>
 </html>
 `;
 }
@@ -393,6 +386,21 @@ out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red car
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
 out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'Are you smarter than Premier League VAR?', sub: '', h1: 'Are you <em>smarter</em> than Premier League VAR?', list: mistakes, title: 'Are you smarter than Premier League VAR? | The Sportzine', bare: true,
   share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27', board: 'var-mistakes-pl2627' } }));
+
+const LB_SCRIPT = `
+  (function () {
+    const el = document.getElementById('lb');
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    if (!window.VARBoard || !VARBoard.enabled) { el.innerHTML = '<li class="pb-empty">The leaderboard is off right now.</li>'; return; }
+    VARBoard.topSet('var-mistakes-pl2627').then((rows) => {
+      el.innerHTML = rows.map((r, i) => '<li><span>' + (i + 1) + '</span><span class="pb-who"><b>' + esc(r.name) + '</b><small>' + esc(r.country) +
+        (r.x ? ' · <a href="https://x.com/' + encodeURIComponent(r.x) + '" target="_blank" rel="noopener">@' + esc(r.x) + '</a>' : '') + '</small></span><em>' + r.correct + '/' + r.answered + '</em></li>').join('')
+        || '<li class="pb-empty">No one yet. <a href="var-mistakes-pl2627">Be the first.</a></li>';
+    }).catch(() => { el.innerHTML = '<li class="pb-empty">Could not load the leaderboard. Try again in a moment.</li>'; });
+  })();`;
+out('var-mistakes-pl2627-leaderboard', page({ file: 'var-mistakes-pl2627-leaderboard', heading: 'VAR mistakes leaderboard', sub: '', h1: 'Smarter than VAR: <em>the leaderboard</em>', list: [], title: 'Smarter than Premier League VAR: the leaderboard | The Sportzine', bare: true, boardJs: true,
+  html: '<section class="card lb-page"><p class="pb-sub">Calls right on the <a href="var-mistakes-pl2627">VAR mistakes quiz</a>. Each player’s first full go counts; ties go to whoever got there first. Top 50.</p><ol class="pb-list" id="lb"><li class="pb-empty">Loading…</li></ol><p><a class="pb-link" href="var-mistakes-pl2627">Take the quiz →</a></p></section>',
+  script: LB_SCRIPT }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);
