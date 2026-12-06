@@ -87,6 +87,10 @@ function finalText(t, yes) {
   return { pen: yes ? 'Penalty given' : 'No penalty', red: yes ? 'Red card given' : 'No red card', second: yes ? 'Second yellow given' : 'No second yellow' }[t];
 }
 
+const HEAD_TAGS = '<!-- Google tag (gtag.js) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'G-7S4YVGSWV6\');</script>\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>\n';
+const AD = `
+  <div class="ad"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-5258499980991150" data-ad-slot="1466607799" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`;
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const cards = items.map((x) => {
@@ -115,6 +119,7 @@ const CSS = fs.readFileSync(path.join(root, 'chelsea-liverpool-pl2627.html'), 'u
   .setup { color:#333; }
   button.wrong { background:#ffd1d4; }
   .result.win { color:#15803d; } .result.lose { color:var(--red); }
+  .ad { min-height:100px; }
   h3 { font:400 15px 'Archivo Black', sans-serif; text-transform:uppercase; margin:10px 0 0; color:#fff; }
 `;
 
@@ -138,7 +143,7 @@ function page({ file, heading, sub, list, navKind }) {
       <div class="rule"><b>${esc(c.lawTitle)}</b>${esc(c.lawText)}</div>
       <div class="verdict" data-role="verdict"></div>
     </div>
-  </section>`).join('');
+  </section>${(i + 1) % 3 === 0 && i + 1 < list.length ? AD : ''}`).join('');
   const data = list.map((c) => ({ v: c.varYes, l: c.lawYes, o: c.options, r: c.reason }));
   return `<!doctype html>
 <html lang="en">
@@ -151,7 +156,7 @@ function page({ file, heading, sub, list, navKind }) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
 <style>${CSS}</style>
-</head>
+${HEAD_TAGS}</head>
 <body>
 <header class="bar">
   <a href="https://thesportzine.com" aria-label="The Sportzine home"><img src="img/sportzine-logo.png" alt="The Sportzine"></a>
