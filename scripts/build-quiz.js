@@ -223,7 +223,7 @@ ${HEADER}
     <span class="status">PL 2026/27</span>
     <h1>${h1 || `${esc(heading)}: <em>${esc(sub)}</em>`}</h1>
   </div>
-  ${list.length ? '<p class="score" id="score">You 0 · VAR 0</p>' : ''}
+  ${list.length ? `<p class="score" id="score">${share && share.board ? `0 of ${list.length} called` : 'You 0 · VAR 0'}</p>` : ''}
   ${html || body || '<p>No penalty or red card decisions here yet.</p>'}
 ${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"${file === 'penalties-pl2627' ? ' class="on"' : ''}>Penalties</a><a href="red-cards-pl2627"${file === 'red-cards-pl2627' ? ' class="on"' : ''}>Red cards</a><a href="var-mistakes-pl2627"${file === 'var-mistakes-pl2627' ? ' class="on"' : ''}>VAR mistakes</a></nav>
   <h3>GWs</h3><nav class="nav">${gwNav}</nav>
@@ -233,7 +233,7 @@ ${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"
 ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-labelledby="pop-t" hidden>
   <div class="pop-card">
     <button class="pop-x" data-role="pop-close" aria-label="Close">×</button>
-    <p class="label">Quiz complete</p>
+    <p class="label" data-role="pop-k">Quiz complete</p>
     <h2 id="pop-t" data-role="pop-title"></h2>
     <p class="pop-score" data-role="pop-score"></p>
     <pre class="pop-text" data-role="pop-text" hidden></pre>
@@ -241,6 +241,7 @@ ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-
       <a class="pop-btn x" data-role="pop-x" target="_blank" rel="noopener">Post on X</a>
       <button class="pop-btn" data-role="pop-share" type="button">Share</button>
     </div>
+    <button class="pop-btn see" data-role="pop-see" type="button">See my right and wrong answers</button>
     <div class="pop-board" id="pop-board" hidden></div>
   </div>
 </div>` : ''}
@@ -252,64 +253,134 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
   let you = 0, varScore = 0, done = 0;
   const SHARE = ${JSON.stringify(share || null)};
   const score = document.getElementById('score');
-  document.querySelectorAll('.card[data-i]').forEach((card) => {
+  // Pages with a board (the VAR mistakes quiz) hold the answers back until the end, and remember
+  // the player's picks so a refresh shows their finished quiz instead of a fresh one.
+  const HOLD = !!(SHARE && SHARE.board);
+  const KEY = HOLD ? 'varroom:quiz:' + SHARE.board : null;
+  const saved = (() => { try { return KEY ? JSON.parse(localStorage.getItem(KEY) || 'null') || { picks: {} } : null; } catch (e) { return { picks: {} }; } })();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* this visit only */ } };
+  const cards = [...document.querySelectorAll('.card[data-i]')];
+
+  // Shows right/wrong, VAR's call and the Law for one card.
+  function judge(card, pickYes) {
     const d = DATA[card.dataset.i];
     const reveal = card.querySelector('.reveal');
+    const lawLabel = d.l ? d.o[0] : d.o[1];
+    card.querySelectorAll('.choices button').forEach((b) => {
+      b.disabled = true;
+      b.classList.remove('picked');
+      if ((b.dataset.pick === 'yes') === d.l) b.classList.add('right');
+      else if ((b.dataset.pick === 'yes') === pickYes) b.classList.add('wrong');
+    });
+    const res = reveal.querySelector('[data-role="result"]');
+    const ver = reveal.querySelector('[data-role="verdict"]');
+    const userRight = pickYes === d.l, varRight = d.v === d.l;
+    if (userRight && varRight) {
+      res.textContent = 'You are right!'; res.className = 'result win';
+      ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got this one right too.';
+    } else if (userRight) {
+      res.textContent = 'You are smarter than VAR!'; res.className = 'result win';
+      ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got it wrong. ' + d.r;
+    } else if (varRight) {
+      res.textContent = 'VAR won this one.'; res.className = 'result lose';
+      ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b>';
+    } else {
+      res.textContent = 'You and VAR both missed it.'; res.className = 'result lose';
+      ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> ' + d.r;
+    }
+    reveal.classList.add('show');
+  }
+
+  // Fan split on each button (needs the Apps Script backend in js/config.js; silent when off).
+  function fans(card, pickYes) {
+    const d = DATA[card.dataset.i];
+    if (!window.VARVotes || !VARVotes.enabled || card.dataset.fans) return;
+    card.dataset.fans = '1';
+    VARVotes.submit('pl2627', d.id, pickYes ? 'yes' : 'no').then((rows) => {
+      if (!rows || !rows.length) return;
+      const total = rows.reduce((n, r) => n + r.votes, 0);
+      card.querySelectorAll('.choices button').forEach((b) => {
+        const v = (rows.find((r) => r.option_id === b.dataset.pick) || { votes: 0 }).votes;
+        const pct = document.createElement('span');
+        pct.className = 'pct';
+        pct.textContent = Math.round((v / total) * 100) + '%';
+        b.appendChild(pct);
+      });
+      const n = document.createElement('p');
+      n.className = 'votes';
+      n.textContent = total + (total === 1 ? ' fan has' : ' fans have') + ' made this call.';
+      card.querySelector('.choices').after(n);
+    }).catch(() => {});
+  }
+
+  function tally(pickYes, d) {
+    if (pickYes === d.l) you++;
+    if (d.v === d.l) varScore++;
+    done++;
+  }
+
+  // Locks a card on the player's pick without showing whether it was right.
+  function lock(card, pickYes) {
+    card.querySelectorAll('.choices button').forEach((b) => {
+      b.disabled = true;
+      b.classList.toggle('picked', (b.dataset.pick === 'yes') === pickYes);
+    });
+    const note = document.createElement('p');
+    note.className = 'locked';
+    note.textContent = 'Locked in. Answers at the end.';
+    card.querySelector('.choices').after(note);
+  }
+
+  function showAnswers() {
+    cards.forEach((card) => {
+      const d = DATA[card.dataset.i];
+      const p = saved.picks[d.id];
+      if (p === undefined) return;
+      const l = card.querySelector('.locked');
+      if (l) l.remove();
+      judge(card, p);
+      fans(card, p);
+    });
+    if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
+    if (cards[0]) cards[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  cards.forEach((card) => {
+    const d = DATA[card.dataset.i];
     card.querySelectorAll('.choices button').forEach((btn) => {
       btn.addEventListener('click', () => {
         // Pages with a board ask for name and country at the first call, then make it.
-        if (SHARE && SHARE.board && window.VARBoard && VARBoard.enabled && !VARBoard.profile()) { VARBoard.gate(() => btn.click()); return; }
+        if (HOLD && window.VARBoard && VARBoard.enabled && !VARBoard.profile()) { VARBoard.gate(() => btn.click()); return; }
         const pickYes = btn.dataset.pick === 'yes';
-        const lawLabel = d.l ? d.o[0] : d.o[1];
-        card.querySelectorAll('.choices button').forEach((b) => {
-          b.disabled = true;
-          if ((b.dataset.pick === 'yes') === d.l) b.classList.add('right');
-        });
-        if (pickYes !== d.l) btn.classList.add('wrong');
-        const res = reveal.querySelector('[data-role="result"]');
-        const ver = reveal.querySelector('[data-role="verdict"]');
-        const userRight = pickYes === d.l, varRight = d.v === d.l;
-        if (userRight) you++;
-        if (varRight) varScore++;
-        if (userRight && varRight) {
-          res.textContent = 'You are right!'; res.className = 'result win';
-          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got this one right too.';
-        } else if (userRight) {
-          res.textContent = 'You are smarter than VAR!'; res.className = 'result win';
-          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got it wrong. ' + d.r;
-        } else if (varRight) {
-          res.textContent = 'VAR won this one.'; res.className = 'result lose';
-          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b>';
-        } else {
-          res.textContent = 'You and VAR both missed it.'; res.className = 'result lose';
-          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> ' + d.r;
+        tally(pickYes, d);
+        if (!HOLD) {
+          judge(card, pickYes);
+          fans(card, pickYes);
+          if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
+          return;
         }
-        if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
-        done++;
-        if (SHARE && done === DATA.length) setTimeout(showShare, 900);
-        // Fan split on each button (needs the Apps Script backend in js/config.js; silent when off).
-        if (window.VARVotes && VARVotes.enabled) {
-          VARVotes.submit('pl2627', d.id, pickYes ? 'yes' : 'no').then((rows) => {
-            if (!rows || !rows.length) return;
-            const total = rows.reduce((n, r) => n + r.votes, 0);
-            card.querySelectorAll('.choices button').forEach((b) => {
-              const v = (rows.find((r) => r.option_id === b.dataset.pick) || { votes: 0 }).votes;
-              const pct = document.createElement('span');
-              pct.className = 'pct';
-              pct.textContent = Math.round((v / total) * 100) + '%';
-              b.appendChild(pct);
-            });
-            const n = document.createElement('p');
-            n.className = 'votes';
-            n.textContent = total + (total === 1 ? ' fan has' : ' fans have') + ' made this call.';
-            card.querySelector('.choices').after(n);
-          }).catch(() => {});
-        }
-        reveal.classList.add('show');
+        saved.picks[d.id] = pickYes;
+        if (done === DATA.length) saved.done = true;
+        save();
+        lock(card, pickYes);
+        if (score) score.textContent = done + ' of ' + DATA.length + ' called';
+        if (saved.done) setTimeout(showShare, 400);
       });
     });
   });
 
+  // Coming back: restore the picks; a finished quiz shows its result instead of starting over.
+  if (HOLD) {
+    cards.forEach((card) => {
+      const d = DATA[card.dataset.i];
+      const p = saved.picks[d.id];
+      if (p === undefined) return;
+      tally(p, d);
+      lock(card, p);
+    });
+    if (score) score.textContent = done + ' of ' + DATA.length + ' called';
+    if (saved.done) { showAnswers(); setTimeout(() => showShare(true), 300); }
+  }
 
   // This page's own leaderboard, shown in the end-of-quiz popup (separate from the daily game board).
   function popBoard() {
@@ -336,7 +407,7 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
   }
 
   // End-of-quiz share popup (pages built with a share option).
-  function showShare() {
+  function showShare(again) {
     const n = DATA.length, won = you > varScore;
     const head = won ? "I'm smarter than @premierleague VAR" : 'I took on @premierleague VAR';
     const text = head + '. ' + SHARE.what + ': I got ' + you + '/' + n + ' right, VAR got ' + varScore + '/' + n + '.\\n\\nTest yourself at: ' + SHARE.url;
@@ -353,6 +424,10 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
         sh.textContent = 'Copied ✓';
       } catch (e) { if (!e || e.name !== 'AbortError') sh.textContent = 'Copy the text above'; }
     };
+    box.querySelector('[data-role="pop-k"]').textContent = again ? 'You’ve played this quiz' : 'Quiz complete';
+    const see = box.querySelector('[data-role="pop-see"]');
+    see.hidden = !!again;
+    see.onclick = () => { box.hidden = true; showAnswers(); };
     box.hidden = false;
     box.querySelector('[data-role="pop-x"]').focus();
     popBoard();
