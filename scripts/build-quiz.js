@@ -181,7 +181,7 @@ const cards = items.map((x) => {
 });
 
 
-function page({ file, heading, sub, list, title, html, bare }) {
+function page({ file, heading, sub, list, title, html, bare, share }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -231,12 +231,26 @@ ${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"
   <h3>Clubs</h3><nav class="nav">${clubNav}</nav>
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
 `}</main>
+${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-labelledby="pop-t" hidden>
+  <div class="pop-card">
+    <button class="pop-x" data-role="pop-close" aria-label="Close">×</button>
+    <p class="label">Quiz complete</p>
+    <h2 id="pop-t" data-role="pop-title"></h2>
+    <p class="pop-score" data-role="pop-score"></p>
+    <pre class="pop-text" data-role="pop-text"></pre>
+    <div class="pop-actions">
+      <a class="pop-btn x" data-role="pop-x" target="_blank" rel="noopener">Post on X</a>
+      <button class="pop-btn" data-role="pop-share" type="button">Share</button>
+    </div>
+  </div>
+</div>` : ''}
 <script src="js/tsz.js?v=dev"></script>
 <script src="js/config.js?v=dev"></script>
 <script src="js/votes.js?v=dev"></script>
 ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
   const DATA = ${JSON.stringify(data)};
-  let you = 0, varScore = 0;
+  let you = 0, varScore = 0, done = 0;
+  const SHARE = ${JSON.stringify(share || null)};
   const score = document.getElementById('score');
   document.querySelectorAll('.card[data-i]').forEach((card) => {
     const d = DATA[card.dataset.i];
@@ -269,6 +283,8 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
           ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> ' + d.r;
         }
         if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
+        done++;
+        if (SHARE && done === DATA.length) setTimeout(showShare, 900);
         // Fan split on each button (needs the Apps Script backend in js/config.js; silent when off).
         if (window.VARVotes && VARVotes.enabled) {
           VARVotes.submit('pl2627', d.id, pickYes ? 'yes' : 'no').then((rows) => {
@@ -291,6 +307,36 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
       });
     });
   });
+
+  // End-of-quiz share popup (pages built with a share option).
+  function showShare() {
+    const n = DATA.length, won = you > varScore;
+    const head = won ? "I'm smarter than @premierleague VAR" : 'I took on @premierleague VAR';
+    const text = head + '. ' + SHARE.what + ': I got ' + you + '/' + n + ' right, VAR got ' + varScore + '/' + n + '.\\n\\nTest yourself at: ' + SHARE.url;
+    const box = document.getElementById('share-pop');
+    box.querySelector('[data-role="pop-title"]').textContent = won ? 'You’re smarter than VAR!' : (you === varScore ? 'Level with VAR' : 'VAR won this time');
+    box.querySelector('[data-role="pop-score"]').textContent = 'You ' + you + '/' + n + ' · VAR ' + varScore + '/' + n;
+    box.querySelector('[data-role="pop-text"]').textContent = text;
+    box.querySelector('[data-role="pop-x"]').href = 'https://x.com/intent/post?text=' + encodeURIComponent(text);
+    const sh = box.querySelector('[data-role="pop-share"]');
+    sh.onclick = async () => {
+      try {
+        if (navigator.share) { await navigator.share({ text }); return; }
+        await navigator.clipboard.writeText(text);
+        sh.textContent = 'Copied ✓';
+      } catch (e) { if (!e || e.name !== 'AbortError') sh.textContent = 'Copy the text above'; }
+    };
+    box.hidden = false;
+    box.querySelector('[data-role="pop-x"]').focus();
+    if (typeof gtag === 'function') gtag('event', 'quiz_finished', { page: SHARE.url, you, var_score: varScore });
+  }
+  const pop = document.getElementById('share-pop');
+  if (pop) {
+    const close = () => { pop.hidden = true; };
+    pop.querySelector('[data-role="pop-close"]').onclick = close;
+    pop.onclick = (e) => { if (e.target === pop) close(); };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  }
 </script>
 </body>
 </html>
@@ -310,7 +356,8 @@ for (const [name, slug] of Object.entries(CLUBS)) {
 out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty call', sub: 'pen or not?', list: cards.filter((c) => c.t === 'pen') }));
 out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'right or wrong?', title: 'Every red card call: right or wrong? | The Sportzine', list: cards.filter((c) => c.t !== 'pen') }));
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
-out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'VAR mistakes', sub: 'penalty or no penalty?', list: mistakes, title: 'VAR mistakes 2026/27: penalty or no penalty? | The Sportzine', bare: true }));
+out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'VAR mistakes', sub: 'penalty or no penalty?', list: mistakes, title: 'VAR mistakes 2026/27: penalty or no penalty? | The Sportzine', bare: true,
+  share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27' } }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);

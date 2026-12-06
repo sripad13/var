@@ -48,3 +48,13 @@
   .shot figcaption { font-size:12px; color:#555; margin-top:4px; }
   .choices button .pct { display:block; font:400 22px 'Archivo Black', sans-serif; margin-top:4px; }
   .votes { margin:0; font-size:13px; color:#555; font-weight:700; }
+  .pop { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.65); display:grid; place-items:center; padding:16px; }
+  .pop[hidden] { display:none; }
+  .pop-card { position:relative; width:min(440px,100%); background:#fff; color:var(--ink); border:3px solid var(--ink); box-shadow:6px 6px 0 var(--ink); padding:20px; display:grid; gap:10px; }
+  .pop-card h2 { margin:0; font:400 28px/1.05 'Archivo Black', sans-serif; text-transform:uppercase; }
+  .pop-score { margin:0; font-weight:900; font-size:18px; }
+  .pop-text { margin:0; white-space:pre-wrap; font:500 14px/1.45 system-ui, sans-serif; background:#f3f4f6; border:2px dashed #9ca3af; padding:10px 12px; }
+  .pop-actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .pop-btn { flex:1; text-align:center; text-decoration:none; font:900 15px system-ui, sans-serif; text-transform:uppercase; padding:12px 14px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); background:var(--yellow); color:var(--ink); cursor:pointer; }
+  .pop-btn.x { background:#000; color:#fff; }
+  .pop-x { position:absolute; top:6px; right:8px; border:0; background:none; font-size:28px; line-height:1; cursor:pointer; color:var(--ink); }
