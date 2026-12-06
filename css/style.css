@@ -359,3 +359,4 @@ select {
 .monitor .btn.ghost:hover, .archive-wrap .btn.ghost:hover { background: var(--accent); }
 .monitor .rank { display: inline-block; color: #111; background: var(--accent); padding: 2px 10px; border: 2px solid #111; }
 .monitor .stats { color: #111; }
+.monitor .share { color: #e5e7eb; }
