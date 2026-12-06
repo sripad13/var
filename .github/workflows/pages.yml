@@ -27,18 +27,21 @@ jobs:
           node-version: 20
       - name: Test the leaderboard backend
         run: node --test
-      - name: Validate week files
-        run: node scripts/validate-week.js
       - name: Check the Sportzine header is in sync
         run: node scripts/sync-header.js --check
-      - name: Build quiz pages (stops on any data mismatch)
-        run: node scripts/build-quiz.js _site
       - name: Stage site
         run: |
           mkdir -p _site
           cp -r index.html log.html chelsea-liverpool-pl2627.html ads.txt CNAME .nojekyll css js data img _site/
-          # cache-bust: every deploy gets fresh CSS/JS/week files
+      - name: Build quiz pages and the real daily pool (stops on any data mismatch)
+        run: node scripts/build-quiz.js _site
+      - name: Validate puzzles and both daily pools
+        run: node scripts/validate-week.js --real _site
+      - name: Cache-bust and write one page per daily quiz
+        run: |
+          # every deploy gets fresh CSS/JS/data files
           sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" _site/index.html _site/log.html _site/*pl2627.html
+          node scripts/build-daily-links.js _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

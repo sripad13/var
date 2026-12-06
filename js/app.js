@@ -65,71 +65,91 @@
     return { played, streak };
   }
 
+  // Every quiz has its own link: /quiz-YYYY-MM-DD. The home page plays today's.
+  const SITE = 'https://var.thesportzine.com';
+  const quizUrl = (id) => `${SITE}/quiz-${id}`;
+  const pathDay = (location.pathname.match(/quiz-(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
+  const niceDate = (id) => new Date(id + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  // Native share sheet where there is one (phones), otherwise copy text + link.
+  async function shareResult(btn, text, url) {
+    const label = btn.textContent;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'VAR Room', text, url });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      btn.textContent = 'Copied with link ✓';
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // closed the share sheet
+      btn.textContent = 'Copy blocked: use the text below';
+    }
+    setTimeout(() => { btn.textContent = label; }, 2500);
+  }
+
   function intro() {
     teardown();
     const today = V.todayId();
-    const todays = V.puzzles.find((p) => p.id === today);
-    const todayRes = todays && store.get('varroom:' + today);
+    const day = pathDay || today;
+    const isToday = day === today;
+    const week = V.puzzles.find((p) => p.id === day);
+    const res = week && store.get('varroom:' + day);
     const st = stats();
+    const when = isToday ? 'today’s' : 'this';
     let main;
-    if (!todays) {
-      main = '<p class="prev">No VAR Room today. The next puzzle lands on its date.</p>';
-    } else if (todayRes) {
-      main = `<div class="prev">Today: <b>${todayRes.total}</b> pts · ${esc(todayRes.rank)} · ${todayRes.grid}<br>Next puzzle tomorrow.</div>
-        <button class="btn primary big" id="share-today">Copy today’s result</button>`;
+    if (day > today) {
+      main = `<p class="prev">This quiz opens on ${esc(niceDate(day))}.</p><a class="btn primary big" href="./">Play today’s VAR Room</a>`;
+    } else if (!week) {
+      main = `<p class="prev">There is no VAR Room quiz for ${esc(niceDate(day))}.</p><a class="btn primary big" href="./">Play today’s VAR Room</a>`;
+    } else if (res) {
+      main = `<div class="prev">${isToday ? 'Today' : esc(week.dates || day)}: <b>${res.total}</b> pts · ${esc(res.rank)} · ${res.grid}${isToday ? '<br>Next quiz tomorrow.' : ''}</div>
+        <button class="btn primary big" id="share-day">Share ${when} result</button>
+        ${isToday ? '' : '<button class="btn ghost" id="practice">Play it again (practice)</button>'}`;
     } else {
-      main = '<button class="btn primary big" id="play-today">Play today’s VAR Room</button>';
+      main = `<button class="btn primary big" id="play-day">Play ${isToday ? 'today’s VAR Room' : `the ${esc(week.dates || day)} quiz`}</button>
+        ${isToday ? '' : '<p class="sample">Past quizzes don’t count for the leaderboard.</p>'}`;
     }
     const archive = V.puzzles
+      .filter((p) => p.id <= today && p.id !== day)
       .map((p) => {
         const r = store.get('varroom:' + p.id);
-        return `<li><button class="btn ghost" data-id="${esc(p.id)}">${esc(p.dates || p.id)} · ${esc(p.title)}</button>${
+        return `<li><a class="btn ghost" href="quiz-${esc(p.id)}">${esc(p.dates || p.id)} · ${esc(p.title)}</a>${
           r ? `<span class="arc-res">${r.grid} ${r.total} pts</span>` : ''
         }</li>`;
       })
       .join('');
+    const note = week && week.fictional ? `<p class="sample">${week.real ? `${week.real} real 2026/27 incidents and ${week.incidents.length - week.real} fictional ones (made-up clubs and players).` : 'Five fictional incidents: made-up clubs and players.'} Every answer follows the Laws of the Game.</p>`
+      : week && week.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : '';
     app.innerHTML = `
       <section class="intro">
         <div class="monitor">
           <div class="rec"><span></span>LIVE · REVIEW ROOM 3</div>
           <h1>Are you smarter than <em>VAR?</em></h1>
-          <p class="tag">One puzzle a day: five incidents, 30 seconds each. You make the call.</p>
-          ${todays && todays.sample ? '<p class="sample">Sample puzzle: the clubs and incidents are made up.</p>' : ''}${todays && todays.fictional ? '<p class="sample">Today’s five are fictional: made-up clubs and players, real Laws of the Game.</p>' : ''}
+          <p class="tag">${isToday ? 'One quiz a day: five incidents, 30 seconds each. You make the call.' : `Quiz for ${esc(niceDate(day))}: five incidents, 30 seconds each.`}</p>
+          ${note}
           ${main}
           <p class="stats">Played ${st.played} · Streak ${st.streak}</p>
         </div>
         <div class="how">
           <div><b>1 · Watch</b><span>A top-down replay or a written report of the incident, plus what the referee gave on the field.</span></div>
           <div><b>2 · Decide</b><span>Answer the question VAR is checking. You have 30 seconds, and faster correct answers earn bonus points.</span></div>
-          <div><b>3 · Face the fans</b><span>Your call is checked against the Laws of the Game. Then the fan rage meter shows how each fanbase took it.</span></div>
+          <div><b>3 · Check the Laws</b><span>Your call is checked against the Laws of the Game, with the reasoning, and you see how other fans called it.</span></div>
         </div>
-        ${archive ? `<div class="archive-wrap"><h3>Past puzzles</h3><ul class="archive">${archive}</ul></div>` : ''}
+        ${archive ? `<div class="archive-wrap"><h3>${isToday ? 'Past quizzes' : 'Other quizzes'}</h3><ul class="archive">${archive}</ul></div>` : ''}
         <p class="keys">Keys: <kbd>1</kbd>–<kbd>4</kbd> pick an answer · <kbd>L</kbd> draw lines · <kbd>Space</kbd> pause · <kbd>R</kbd> replay</p>
       </section>`;
-    const play = document.getElementById('play-today');
-    if (play) play.onclick = () => startWeek(todays, false);
-    const sh = document.getElementById('share-today');
-    if (sh)
-      sh.onclick = async (e) => {
-        try {
-          await navigator.clipboard.writeText(todayRes.share || '');
-          e.currentTarget.textContent = 'Copied ✓';
-        } catch (err) {
-          e.currentTarget.textContent = 'Copy blocked: copy it from the results screen';
-        }
-      };
-    app.querySelectorAll('.archive button').forEach((btn) => {
-      btn.onclick = () => {
-        const p = V.puzzles.find((x) => x.id === btn.dataset.id);
-        startWeek(p, !!store.get('varroom:' + p.id));
-      };
-    });
+    const play = document.getElementById('play-day');
+    if (play) play.onclick = () => startWeek(week, false);
+    const again = document.getElementById('practice');
+    if (again) again.onclick = () => startWeek(week, true);
+    const sh = document.getElementById('share-day');
+    if (sh) sh.onclick = (e) => shareResult(e.currentTarget, res.share || '', quizUrl(day));
   }
 
   // ---------------------------------------------------------------- game
   function startWeek(week, practice) {
-    S = { week, idx: 0, results: [], rage: {}, total: 0, practice };
-    Object.keys(week.clubs).forEach((k) => (S.rage[k] = 0));
+    S = { week, idx: 0, results: [], total: 0, practice };
     showIncident();
   }
 
@@ -148,26 +168,6 @@
         <div class="pips" aria-label="Incident ${S.idx + 1} of ${n}">${pips}</div>
         <div class="score"><span>${S.total}</span> pts</div>
       </header>`;
-  }
-
-  function rageBars(inc, deltas) {
-    const sides = ['home', 'away'];
-    return sides
-      .map((side) => {
-        const id = inc.match[side];
-        const club = S.week.clubs[id];
-        const v = S.rage[id];
-        const lvl = V.rageLevel(v);
-        const d = deltas ? deltas[side] : null;
-        return `
-        <div class="rage-row">
-          ${clubChip(club)}
-          <div class="meter"><b style="width:${Math.min(100, v)}%"></b></div>
-          <span class="lvl" title="${lvl.label}">${lvl.emoji}</span>
-          ${d != null && d !== 0 ? `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</span>` : ''}
-        </div>`;
-      })
-      .join('');
   }
 
   function decideHTML(inc, opts, shown) {
@@ -265,10 +265,7 @@
         <div class="media">${media}</div>
       </section>
       <section class="decide" id="decide">${decideHTML(inc, opts, !inc.reveal)}</section>
-      <section class="rage" id="rage">
-        <div class="rage-title">FAN RAGE</div>
-        ${rageBars(inc)}
-      </section>`;
+`;
 
     if (isReplay) setupReplay(inc);
     if (inc.reveal) bindReveal(inc, opts);
@@ -334,17 +331,12 @@
     const inc = S.week.incidents[S.idx];
     const left = Math.max(0, (S.deadline - performance.now()) / 1000);
     const score = V.scoreCall(inc, callId, left);
-    const deltas = V.rageFor(inc, callId);
-    ['home', 'away'].forEach((side) => {
-      const id = inc.match[side];
-      S.rage[id] = Math.max(0, S.rage[id] + deltas[side]);
-    });
     S.total += score.total;
-    S.results[S.idx] = { id: inc.id, call: callId, score, deltas, timeLeft: left };
-    reveal(inc, callId, score, deltas);
+    S.results[S.idx] = { id: inc.id, call: callId, score, timeLeft: left };
+    reveal(inc, callId, score);
   }
 
-  function reveal(inc, callId, score, deltas) {
+  function reveal(inc, callId, score) {
     const decideEl = document.getElementById('decide');
     const correctIds = Object.keys(inc.points).filter((k) => inc.points[k] === 100);
     const label = (id) => (inc.options.find((o) => o.id === id) || { label: id }).label;
@@ -352,13 +344,6 @@
     const yours = callId ? label(callId) : 'No call. Time ran out';
     const cls = score.correct ? 'ok' : score.partial ? 'part' : 'bad';
     const stamp = score.correct ? 'CORRECT' : score.partial ? 'PARTLY RIGHT' : score.timedOut ? 'TOO SLOW' : 'WRONG CALL';
-
-    // the loudest reaction from this incident
-    const sides = ['home', 'away'].sort((a, b) => deltas[b] - deltas[a]);
-    const loud = sides[0];
-    const loudClub = S.week.clubs[inc.match[loud]];
-    const quietClub = S.week.clubs[inc.match[sides[1]]];
-    const r = (S.idx * 7 + (callId || 'x').length) / 11;
 
     decideEl.innerHTML = `
       <div class="verdict ${cls}">
@@ -381,17 +366,8 @@
           }
         </div>
         <div class="fans-slot" id="fans"></div>
-        <div class="reaction">
-          <div class="quote"><b>${esc(loudClub.name)} fans:</b> “${esc(V.quip(deltas[loud], r % 1))}”</div>
-          ${
-            deltas[sides[1]] < 0
-              ? `<div class="quote calm"><b>${esc(quietClub.name)} fans:</b> “${esc(V.quip(deltas[sides[1]], (r * 3) % 1))}”</div>`
-              : ''
-          }
-        </div>
         <button class="btn primary big" id="next">${S.idx + 1 < S.week.incidents.length ? 'Next incident →' : 'See your verdict →'}</button>
       </div>`;
-    document.getElementById('rage').innerHTML = `<div class="rage-title">FAN RAGE</div>${rageBars(inc, deltas)}`;
     // re-render HUD for the score/pips
     app.querySelector('.hud').outerHTML = hud();
 
@@ -429,23 +405,25 @@
 
   // ---------------------------------------------------------------- leaderboard
   // Like the other Sportzine games: sign up once (name, country, optional X and email),
-  // then each day's first score posts itself. Top 10 shown.
+  // then each day's first result posts itself. Ranked by the share of correct calls
+  // over every daily quiz played (5+ days needed from the date set in leaderboard/Code.gs).
   function whoHtml(r) {
     const x = r.x ? ` <a class="bx" href="https://x.com/${encodeURIComponent(r.x)}" target="_blank" rel="noopener">@${esc(r.x)}</a>` : '';
     return `<b>${esc(r.name)}</b><small>${esc(r.country)}${x}</small>`;
   }
   function boardRows(rows, myRank) {
     const list = rows.slice(0, 10).map((r, i) =>
-      `<li class="${i + 1 === myRank ? 'me' : ''}"><span>${i + 1}</span><span class="who">${whoHtml(r)}${i + 1 === myRank ? ' <i class="you">You</i>' : ''}</span><em>${r.total}</em></li>`);
-    return list.join('') || '<li class="empty">No scores yet today. Be the first.</li>';
+      `<li class="${i + 1 === myRank ? 'me' : ''}"><span>${i + 1}</span><span class="who">${whoHtml(r)}${i + 1 === myRank ? ' <i class="you">You</i>' : ''}</span><em>${r.pct}%<small>${r.correct}/${r.answered} · ${r.days} ${r.days === 1 ? 'day' : 'days'}</small></em></li>`);
+    return list.join('') || '<li class="empty">No one on the board yet. Be the first.</li>';
   }
 
-  function setupBoard(week, total) {
+  function setupBoard(week, total, correct, answered) {
     const slot = document.getElementById('board-slot');
     if (!slot || !(window.VARBoard && VARBoard.enabled)) return;
     const B = VARBoard;
     slot.innerHTML = `<div class="board">
-        <h3>Today's leaderboard</h3>
+        <h3>Leaderboard</h3>
+        <p class="board-sub">Ranked by the share of calls you get right across every daily quiz.</p>
         <div id="board-me"></div>
         <p class="board-msg" id="boardmsg" role="status"></p>
         <ol class="board-list" id="boardlist"><li class="empty">Loading…</li></ol>
@@ -455,20 +433,21 @@
     const me = document.getElementById('board-me');
     let myRank = null;
     const show = (rows) => { list.innerHTML = boardRows(rows || [], myRank); };
-    const refresh = () => B.top(week.id).then(show).catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
+    const refresh = () => B.top().then(show).catch(() => { list.innerHTML = '<li class="empty">Board unavailable right now.</li>'; });
 
     const post = () => {
-      msg.textContent = 'Saving your score…';
-      B.submit(week.id, total)
+      msg.textContent = 'Saving your result…';
+      B.submit(week.id, total, correct, answered)
         .then((d) => {
           myRank = d.rank;
-          msg.innerHTML = d.already
-            ? `Your first score today is on the board: you're <b>#${d.rank}</b>.`
-            : `You're <b>#${d.rank}</b> on today's board.${d.rank > 10 ? ' Only the top 10 show here.' : ''}`;
+          const first = d.already ? 'Only your first go each day counts. ' : '';
+          msg.innerHTML = d.rank
+            ? `${first}You're <b>#${d.rank}</b> after ${d.days} ${d.days === 1 ? 'day' : 'days'}.${d.rank > 10 ? ' Only the top 10 show here.' : ''}`
+            : `${first}Saved: ${d.days} of ${d.minDays} days played. You join the board after ${d.minDays} days.`;
           show(d.top);
           if (typeof gtag === 'function') gtag('event', 'leaderboard_submit', { total });
         })
-        .catch(() => { msg.innerHTML = 'Could not save your score. <button class="btn" id="board-retry" type="button">Retry</button>'; document.getElementById('board-retry').onclick = post; });
+        .catch(() => { msg.innerHTML = 'Could not save your result. <button class="btn" id="board-retry" type="button">Retry</button>'; document.getElementById('board-retry').onclick = post; });
     };
 
     const form = (P) => {
@@ -519,15 +498,12 @@
     const grid = S.results
       .map((r) => (r.score.timedOut ? '⏱️' : r.score.correct ? '🟩' : r.score.partial ? '🟨' : '🟥'))
       .join('');
-    const involved = Object.keys(S.rage)
-      .filter((id) => week.incidents.some((i) => i.match.home === id || i.match.away === id))
-      .sort((a, b) => S.rage[b] - S.rage[a]);
-    const angriest = week.clubs[involved[0]];
-
+    const n = week.incidents.length;
     const share =
-      `VAR Room · ${week.title}${week.sample ? ' (sample)' : ''}\n` +
-      `${grid}  ${S.total} pts · ${rank}\n` +
-      `Most furious: ${angriest.name} ${V.rageLevel(S.rage[involved[0]]).emoji}`;
+      `VAR Room · ${week.dates || week.title}\n` +
+      `${grid}  ${correct}/${n} right · ${S.total} pts\n` +
+      'Are you smarter than VAR?';
+    const url = /^\d{4}-\d{2}-\d{2}$/.test(week.id) ? quizUrl(week.id) : SITE;
 
     if (!S.practice) store.set('varroom:' + week.id, { total: S.total, rank, grid, share, at: Date.now() });
     app.innerHTML = `
@@ -540,10 +516,10 @@
           <div class="grid">${grid}</div>
           <p>${correct} of ${week.incidents.length} calls matched the Laws of the Game.${S.practice ? ' Practice run, so your saved score is unchanged.' : ''}</p>
           <div class="actions">
-            <button class="btn primary" id="share">Copy result</button>
+            <button class="btn primary" id="share">Share result</button>
             <button class="btn ghost" id="again">Back to start</button>
           </div>
-          <pre class="share" id="sharetext">${esc(share)}</pre>
+          <pre class="share" id="sharetext">${esc(share)}\n${esc(url)}</pre>
         </div>
         <div id="board-slot"></div>
         <div class="table">
@@ -558,35 +534,14 @@
                 <span class="y">${esc(yours)}</span><span class="p">+${r.score.total}</span></div>`;
             })
             .join('')}
-          <h3>Fan rage table</h3>
-          ${involved
-            .map((id) => {
-              const c = week.clubs[id];
-              const v = S.rage[id];
-              return `<div class="rage-row">${clubChip(c)}<div class="meter"><b style="width:${Math.min(100, v)}%"></b></div>
-                <span class="lvl">${V.rageLevel(v).emoji}</span><span class="val">${v}</span></div>`;
-            })
-            .join('')}
         </div>
       </section>`;
     document.getElementById('again').onclick = () => intro();
-    document.getElementById('share').onclick = async (e) => {
-      const btn = e.currentTarget;
-      try {
-        await navigator.clipboard.writeText(share);
-        btn.textContent = 'Copied ✓';
-      } catch (err) {
-        const sel = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(document.getElementById('sharetext'));
-        sel.removeAllRanges();
-        sel.addRange(range);
-        btn.textContent = 'Selected: press Ctrl/Cmd+C';
-      }
-    };
-    if (!S.practice) setupBoard(week, S.total);
+    document.getElementById('share').onclick = (e) => shareResult(e.currentTarget, share, url);
+    if (!S.practice && week.id === V.todayId()) setupBoard(week, S.total, correct, n);
   }
 
   V.fillDaily(V.todayId(), 6);
+  if (pathDay && pathDay < V.todayId()) V.fillDaily(pathDay, 0);
   intro();
 })();

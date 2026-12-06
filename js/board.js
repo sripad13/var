@@ -1,4 +1,4 @@
-// Daily leaderboard, like the other Sportzine games: name and country (required), X and email (optional).
+// Leaderboard by share of correct calls over every daily quiz, like the other Sportzine games: name and country (required), X and email (optional).
 // Uses the same Apps Script backend and request helper as js/votes.js (load that first). No accounts.
 (function () {
   const { enabled, api, deviceId } = window.VARVotes;
@@ -60,18 +60,18 @@
       .catch(() => {});
   }
 
-  // Posts today's score (first one per device per day counts). Resolves { rank, top }.
-  function submit(day, total) {
+  // Posts today's result (first one per device per day counts). Resolves { rank, days, minDays, top }.
+  function submit(day, total, correct, answered) {
     const P = profile();
-    return api(null, { type: 'score', day, name: P.name, country: P.country, x: P.x || '', total, device: deviceId() })
+    return api(null, { type: 'score', day, name: P.name, country: P.country, x: P.x || '', total, correct, answered, device: deviceId() })
       .then((d) => {
         if (!d.ok) throw new Error(d.error || 'rejected');
         return d;
       });
   }
 
-  function top(day) {
-    return api({ day });
+  function top() {
+    return api({ board: 'all' });
   }
 
   if (enabled) sync();

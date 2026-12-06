@@ -3,7 +3,6 @@
 Every week brings the 5 most controversial incidents from the real gameweek. Each one is a top-down animated replay or a written match report, and you have **30 seconds** to answer the question VAR is checking. Some incidents show the question only after you click *Reveal question*, and the clock starts then.
 
 - **Scored against the Laws of the Game.** A correct call is worth 100 points, plus up to 50 for speed. After each call you see the Law it hinges on and the reasoning.
-- **Fan rage meter.** Every call goes against someone. Each fanbase's meter rises or falls with your decisions, and the end-of-week table shows who hates you most.
 - **One puzzle a day, like Wordle.** Everyone gets the same puzzle on the same date, and your streak and past results are saved in your browser. Each puzzle is a single data file (`data/puzzles/2026-12-05.js`), with no code changes. See [docs/CONTENT_GUIDE.md](docs/CONTENT_GUIDE.md).
 - **Daily Laws quiz.** On days with no hand-made puzzle, the game picks 5 fictional incidents from `data/daily/pool.js` (40 so far, each used once per 8-day cycle). Add more in blocks of 5.
 - **Leaderboard and fan split.** Same setup as the other Sportzine games: a Google Apps Script web app over a Google Sheet (`leaderboard/Code.gs`, setup steps at the top of that file). Paste its `/exec` URL into `js/config.js`. Empty turns both off.

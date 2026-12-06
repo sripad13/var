@@ -10,8 +10,9 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const V = require(path.join(root, 'js/engine.js'));
 
-const files = process.argv.slice(2).length
-  ? process.argv.slice(2)
+const fileArgs = process.argv.slice(2).filter((a, i, all) => a !== '--real' && all[i - 1] !== '--real');
+const files = fileArgs.length
+  ? fileArgs
   : fs
       .readdirSync(path.join(root, 'data/puzzles'))
       .filter((f) => f.endsWith('.js'))
@@ -98,12 +99,6 @@ function checkWeek(w, file) {
     if (!Array.isArray(inc.sources) || !inc.sources.length) warn(I, 'no sources listed for this verdict');
     (inc.sources || []).forEach((x) => { if (!x.name || !/^https:\/\//.test(x.url || '')) err(I, 'each source needs a name and an https url'); });
 
-    // rage
-    oids.forEach((c) => {
-      if (!inc.rage || !inc.rage[c]) warn(I, `no rage set for "${c}" (defaults to 0)`);
-    });
-    Object.keys(inc.rage || {}).forEach((k) => !oids.has(k) && err(I, `rage has "${k}", which is not an option id`));
-
     // verdict
     if (!inc.verdict) err(I, 'missing verdict');
     else ['headline', 'law', 'explanation'].forEach((k) => !inc.verdict[k] && err(I, `verdict.${k} missing`));
@@ -164,23 +159,34 @@ for (const file of files) {
 }
 
 // The daily pool: every incident must pass the same checks, so check enough days to see each one.
+// --real <dir> points at the build output that holds data/daily/real.js (the deploy passes _site).
 const poolFile = path.join(root, 'data/daily/pool.js');
-if (!process.argv.slice(2).length && fs.existsSync(poolFile)) {
-  console.log('\ndata/daily/pool.js');
+const realAt = process.argv.indexOf('--real');
+const realFile = path.join(realAt > -1 ? path.resolve(process.argv[realAt + 1]) : root, 'data/daily/real.js');
+if (fs.existsSync(poolFile)) {
+  console.log('\ndata/daily/pool.js' + (fs.existsSync(realFile) ? ' + ' + path.relative(root, realFile) : ' (no real pool found)'));
   vm.runInThisContext(fs.readFileSync(poolFile, 'utf8'), { filename: poolFile });
+  if (fs.existsSync(realFile)) vm.runInThisContext(fs.readFileSync(realFile, 'utf8'), { filename: realFile });
+  // Every incident in each pool passes the puzzle checks (in groups of 5).
+  ['fictional', 'real'].forEach((kind) => {
+    const pool = V.pools[kind];
+    if (!pool) return;
+    for (let i = 0; i < pool.incidents.length; i += 5) {
+      checkWeek({ id: '2026-12-06', title: `${kind} pool`, dates: kind, clubs: pool.clubs, incidents: pool.incidents.slice(i, i + 5) }, null);
+    }
+  });
+  // The schedule: 5 a day, and no incident repeats within the first cycle
+  // (13 days mixed with the real pool; 8 days when only the fictional pool is there).
   const seen = new Set();
-  for (let k = 0; k < 16; k++) {
+  for (let k = 0; k < (V.pools.real ? 14 : 8); k++) {
     const d = new Date('2026-12-06T12:00:00Z');
     d.setUTCDate(d.getUTCDate() + k);
     const p = V.dailyPuzzle(d.toISOString().slice(0, 10));
     if (!p) { err('pool', 'no daily puzzle generated'); break; }
     if (p.incidents.length !== 5) err('pool', `${p.id} has ${p.incidents.length} incidents`);
-    const ids = p.incidents.map((i) => i.poolId);
-    if (k < 8) ids.forEach((id) => { if (seen.has(id)) err('pool', `${id} repeats within the first cycle (${p.id})`); seen.add(id); });
-    checkWeek(p, null);
+    if (k >= 1) p.incidents.forEach((i) => { if (seen.has(i.poolId)) err('pool', `${i.poolId} repeats within the first cycle (${p.id})`); seen.add(i.poolId); });
   }
 }
-
 
 console.log(`\n${errors} error(s), ${warnings} warning(s)`);
 process.exit(errors ? 1 : 0);

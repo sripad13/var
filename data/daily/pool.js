@@ -2,8 +2,7 @@
  * (js/engine.js dailyPuzzle), so each incident appears once per 8-day cycle and the
  * mix changes every cycle. Clubs and players are made up; every answer is a straight
  * reading of the IFAB Laws of the Game 2026/27. Add incidents in blocks of 5.
- * `atk` is the side the incident is about (home or away attacking); each option says
- * whether it favours the attackers (a) or the defenders (d), which drives fan rage.
+ * `atk` is the attacking side (home or away).
  */
 (function () {
   const L = {
@@ -26,32 +25,186 @@
     off: ['offside', 'Offside', 'offside', 'd'], on: ['onside', 'Onside, play on', 'play-on', 'a'],
     red: ['red', 'Red card', 'red', 'a'], yellow: ['yellow', 'Yellow card', 'yellow', 'd'], noCard: ['no-card', 'No card', 'play-on', 'd'],
   };
-  // [id, label, icon, favours] → option; favours 'a' = attackers, 'd' = defenders
-  const opt = (o) => ({ id: o[0], label: o[1], icon: o[2], favours: o[3] });
+  // [id, label, icon] → option (a fourth entry is ignored)
+  const opt = (o) => ({ id: o[0], label: o[1], icon: o[2] });
 
   function inc(x) {
     const options = x.options.map(opt);
-    const atk = x.atk || 'home';
-    const def = atk === 'home' ? 'away' : 'home';
-    const rage = {};
-    options.forEach((o) => { rage[o.id] = o.favours === 'a' ? { [atk]: -10, [def]: 35 } : { [atk]: 35, [def]: -10 }; });
     const right = options.find((o) => o.id === x.answer);
     return {
       id: x.id,
       match: { home: x.home, away: x.away, minute: x.minute, score: x.score || null },
       title: x.title,
-      format: 'text',
+      format: SCENES[x.id] ? 'replay' : 'text',
       reveal: true,
       onField: x.onField,
       question: x.question,
-      options: options.map(({ id, label, icon }) => ({ id, label, icon })),
+      options,
       text: x.text,
+      brief: SCENES[x.id] ? x.text.join(' ') : undefined,
+      replay: SCENES[x.id] ? scene(x.atk || 'home', SCENES[x.id]) : undefined,
       points: Object.assign({ [x.answer]: 100 }, x.partial || {}),
-      rage,
       sources: [{ name: `IFAB Laws of the Game, ${x.law[0]}`, url: x.law[1] }],
       verdict: { headline: x.headline || right.label, law: x.law[0], explanation: x.why },
     };
   }
+
+
+  // ---- 2D scenes: top-down replays (js/pitch.js). The attacking team always attacks the
+  // goal on the right (x = 105). Pitch is 105 × 68; the box starts at x = 88.5 (y 13.8–54.2),
+  // the penalty spot is (94, 34), the goal mouth y 30.3–37.7.
+  // Player: [id, team, number, track, extra] with team a = attackers, d = defenders,
+  // k = defending goalkeeper, ak = attacking goalkeeper, r = referee. track: [[t, x, y], ...]
+  const BOX = { x: 66, y: 8, w: 41, h: 52 };
+  const MID = { x: 28, y: 8, w: 54, h: 52 };
+  const FULL = { x: -2, y: -2, w: 109, h: 72 };
+  const GK_D = (t) => ['GK', 'k', '1', t || [[0, 103.5, 34]]];
+  const REF = (t) => ['REF', 'r', '', t || [[0, 84, 44]]];
+  function scene(atk, s) {
+    const def = atk === 'home' ? 'away' : 'home';
+    const entities = s.p.map(([id, team, num, track, extra]) => Object.assign(
+      { id, num, track },
+      team === 'r' ? { role: 'ref' } : { side: team === 'a' || team === 'ak' ? atk : def },
+      team === 'k' || team === 'ak' ? { role: 'gk' } : {},
+      extra || {}));
+    const duration = Math.max(...s.ball.map((k) => k[0]), ...entities.map((e) => e.track[e.track.length - 1][0]));
+    return Object.assign({ view: s.view || BOX, duration, entities, ball: s.ball, captions: s.caps || [] },
+      s.links ? { links: s.links } : {}, s.offside ? { offsideCheck: s.offside } : {});
+  }
+  const HL = { highlight: true };
+
+  const SCENES = {
+    f01: { p: [['A7', 'a', '7', [[0, 94, 8], [0.6, 95.5, 9.5]]], ['A9', 'a', '9', [[0, 89, 39], [1.2, 93, 35], [2.4, 94, 34]]],
+      ['D5', 'd', '5', [[0, 96, 38], [1.2, 98.4, 35.2], [2.4, 98.6, 35]], HL], ['D4', 'd', '4', [[0, 92, 28], [2.4, 94, 30]]], GK_D([[0, 103.5, 33], [2.4, 103, 34]])],
+      ball: [[0, 94.5, 8.6], [0.6, 95.6, 9.8], [1.2, 93.1, 34.8], [1.6, 98.3, 34.9], [2.4, 99.5, 26]],
+      caps: [[0, 'Northvale cross from the right'], [1.2, '#9 heads it goalwards'], [1.6, 'It hits #5’s arm, raised above his shoulder']] },
+    f02: { p: [['A10', 'a', '10', [[0, 86, 30], [1.0, 88.5, 31]]], ['D4', 'd', '4', [[0, 93, 34], [1.0, 94.5, 32.5], [2.2, 94.6, 32.5]], HL], GK_D()],
+      ball: [[0, 86.6, 30.4], [1.0, 89.2, 31.2], [1.4, 94.4, 32.4], [1.55, 94.6, 32.0], [2.2, 97, 26]],
+      caps: [[1.0, 'Fenwick shot from close range'], [1.4, 'Off #4’s thigh…'], [1.55, '…and up onto his arm, down by his side']] },
+    f03: { p: [['D3', 'd', '3', [[0, 98, 30], [0.4, 98, 30]]], ['A9', 'a', '9', [[0, 94, 33], [0.6, 95, 32], [1.6, 95.5, 32.5]], HL], GK_D([[0, 103.5, 34], [1.8, 103.8, 35]])],
+      ball: [[0, 97.6, 30.2], [0.4, 96.8, 31], [0.6, 95.2, 31.9], [1.0, 95.4, 32.6], [1.4, 95.6, 32.6], [1.8, 105.3, 31.5]],
+      caps: [[0.4, 'Ashford clearance'], [0.6, 'It cannons off #9’s hand by accident'], [1.4, '#9 shoots straight away'], [1.8, 'In']] },
+    f04: { p: [['A6', 'a', '6', [[0, 84, 40], [0.6, 85, 39.5]], HL], ['A10', 'a', '10', [[0, 88, 35], [1.4, 91, 36], [2.2, 92, 36]]], ['D5', 'd', '5', [[0, 90, 42], [2.2, 93, 39]]], GK_D()],
+      ball: [[0, 80, 44], [0.6, 84.8, 39.7], [1.4, 90.6, 36.2], [1.8, 91.4, 36], [2.2, 105.3, 33]],
+      caps: [[0.6, 'The ball hits #6’s arm by accident'], [1.4, 'It runs to #10'], [1.8, 'One touch, then the finish']] },
+    f05: { p: [['A9', 'a', '9', [[0, 96, 37], [1.0, 98, 36]]], ['D3', 'd', '3', [[0, 104.5, 31.5], [1.2, 104.6, 33.6], [2.0, 104.6, 33.6]], HL], GK_D([[0, 101, 38], [1.2, 101.5, 37]])],
+      ball: [[0, 95, 20], [1.0, 98, 35.8], [1.2, 104.5, 33.6], [2.0, 98, 28]],
+      caps: [[1.0, 'Thornbury header, goalbound'], [1.2, 'Calder #3 palms it off the line']] },
+    f06: { p: [['A7', 'a', '7', [[0, 82, 30], [0.4, 83.5, 30.4]]], ['A11', 'a', '11', [[0, 100, 34], [1.2, 100.4, 34]], HL], ['D5', 'd', '5', [[0, 96, 37], [1.2, 96.5, 36]], { zoomTag: '2nd-last defender' }], ['D4', 'd', '4', [[0, 95, 28], [1.2, 95.5, 29]]], GK_D([[0, 103.5, 34], [1.2, 103.2, 33]])],
+      ball: [[0, 83.8, 30.4], [0.4, 84.2, 30.5], [1.2, 105.3, 32.5]],
+      caps: [[0.4, 'Shot from 20 yards'], [0.6, '#11 stands right in front of the keeper'], [1.2, 'In']],
+      offside: { t: 0.4, lines: [{ x: 96.5, label: '2nd-last defender', kind: 'defender' }, { x: 100.2, label: '#11', kind: 'attacker' }] } },
+    f07: { view: MID, p: [['A6', 'a', '6', [[0, 52, 34], [0.3, 53, 34]]], ['A9', 'a', '9', [[0, 78, 40], [2.2, 81, 40]], HL], ['D5', 'd', '5', [[0, 74, 36], [1.6, 78.5, 38.5], [2.2, 79, 38.5]]], ['D4', 'd', '4', [[0, 73, 26], [2.2, 76, 30]]]],
+      ball: [[0, 52.8, 34], [0.3, 53.5, 34.2], [1.6, 78.4, 38.6], [1.8, 79.4, 39.2], [2.2, 80.4, 39.8]],
+      caps: [[0.3, 'Long ball forward; #9 is beyond the defence'], [1.6, 'Kingsmere #5 has time, tries to control…'], [1.8, '…miscontrols, and it runs to #9']],
+      offside: { t: 0.3, lines: [{ x: 74, label: '2nd-last defender', kind: 'defender' }, { x: 78, label: '#9', kind: 'attacker' }] } },
+    f08: { p: [['A8', 'a', '8', [[0, 87, 28], [0.3, 88, 28.5]]], ['A9', 'a', '9', [[0, 99, 40], [1.4, 99.5, 38]], HL], ['D4', 'd', '4', [[0, 95, 36], [1.4, 96, 34]]], GK_D([[0, 103.5, 34], [0.8, 103.6, 31.5], [1.4, 103.5, 32]])],
+      ball: [[0, 88.4, 28.6], [0.3, 88.9, 28.8], [0.8, 103.5, 31.5], [1.2, 99.6, 38.2], [1.6, 105.3, 35]],
+      caps: [[0.3, 'Ashford #8 shoots'], [0.8, 'Parried by the keeper'], [1.2, '#9 taps in the rebound']],
+      offside: { t: 0.3, lines: [{ x: 96, label: '2nd-last defender', kind: 'defender' }, { x: 99, label: '#9', kind: 'attacker' }] } },
+    f09: { view: FULL, p: [['A8', 'a', '8', [[0, 44, 30], [0.3, 45, 30]]], ['A11', 'a', '11', [[0, 51.5, 22], [2.4, 92, 30], [3.0, 96, 32]], HL], ['D5', 'd', '5', [[0, 58, 28], [3.0, 88, 32]]], ['D4', 'd', '4', [[0, 57, 40], [3.0, 86, 38]]], GK_D()],
+      ball: [[0, 45.6, 30], [0.3, 46.2, 29.8], [1.4, 72, 25], [2.4, 92.6, 30.4], [3.0, 105.3, 33]],
+      caps: [[0.3, 'The pass: #11 is a yard inside his own half'], [1.4, 'He runs clear of everyone'], [3.0, 'Scores']] },
+    f10: { p: [['A2', 'a', '2', [[0, 82, 68.5], [0.4, 82, 68.2]]], ['A9', 'a', '9', [[0, 95, 50], [1.2, 95.5, 48]], HL], ['D3', 'd', '3', [[0, 92, 48], [1.2, 93, 47]]], ['D5', 'd', '5', [[0, 91, 40], [1.2, 92, 40]]], GK_D([[0, 103.5, 36]])],
+      ball: [[0, 82, 68.8], [0.4, 82, 68.4], [1.2, 95.4, 48.2], [1.6, 96.2, 47], [2.0, 105.3, 37]],
+      caps: [[0.4, 'Long throw'], [1.2, '#9, behind the last defender, takes it'], [1.6, 'Shot']] },
+    f11: { view: FULL, p: [['AGK', 'ak', '1', [[0, 5, 34], [0.4, 6, 34]]], ['A9', 'a', '9', [[0, 84, 30], [2.0, 88, 31]], HL], ['D5', 'd', '5', [[0, 80, 34], [2.0, 82, 33]]], ['D4', 'd', '4', [[0, 79, 24], [2.0, 82, 26]]], GK_D()],
+      ball: [[0, 5.6, 34], [0.4, 6.4, 34], [1.8, 87.6, 31], [2.2, 92, 32], [2.6, 105.3, 33]],
+      caps: [[0.4, 'Goal kick'], [1.8, '#9, beyond the last defender, takes it in his stride'], [2.6, 'Scores']] },
+    f12: { p: [['A9', 'a', '9', [[0, 89, 30], [1.4, 95, 31], [2.2, 96.4, 31.4]], Object.assign({ down: 1.5 }, HL)], ['D4', 'd', '4', [[0, 90, 37], [1.4, 94.8, 32], [2.2, 95.2, 32]]], GK_D([[0, 103.5, 34], [2.2, 102, 33]])],
+      ball: [[0, 89.5, 30], [1.4, 95.6, 31], [2.2, 98, 31.5]],
+      links: [{ a: 'D4', b: 'A9', t0: 1.3, t1: 2.2, label: 'Misses the ball, trips him' }],
+      caps: [[0, 'Harbour City #9 through on goal'], [1.3, 'Fenwick #4 slides in for the ball']] },
+    f13: { p: [['A11', 'a', '11', [[0, 89, 38], [1.4, 94.5, 37], [2.0, 95, 37]], Object.assign({ down: 1.6 }, HL)], ['D5', 'd', '5', [[0, 87.5, 39], [1.4, 93.6, 37.6], [2.0, 94, 37.6]]], GK_D([[0, 103.5, 35]])],
+      ball: [[0, 89.6, 38], [1.4, 95.2, 37], [2.0, 97, 36.6]],
+      links: [{ a: 'D5', b: 'A11', t0: 1.0, t1: 2.0, label: 'Both hands on the shirt' }],
+      caps: [[0, 'Kingsmere #11 clean through'], [1.0, 'Eastbrook #5 is beaten for pace']] },
+    f14: { view: MID, p: [['A7', 'a', '7', [[0, 66, 34], [1.6, 77, 34], [2.2, 78, 34]], Object.assign({ down: 1.7 }, HL)], ['D6', 'd', '6', [[0, 64.5, 35], [1.6, 76, 34.6], [2.2, 76.6, 34.6]]], ['D4', 'd', '4', [[0, 60, 20], [2.2, 66, 22]]]],
+      ball: [[0, 66.6, 34], [1.6, 77.8, 34], [2.2, 81, 34]],
+      links: [{ a: 'D6', b: 'A7', t0: 1.5, t1: 2.2, label: 'Trip from behind' }],
+      caps: [[0, 'Ashford #7 clear through the middle, 25 yards out'], [1.0, 'No defender can get back']] },
+    f15: { view: MID, p: [['A10', 'a', '10', [[0, 56, 46], [1.6, 64, 54], [2.2, 65, 55]], Object.assign({ down: 1.7 }, HL)], ['D3', 'd', '3', [[0, 57, 41], [1.6, 64.5, 50], [2.2, 65.5, 51]]], ['D4', 'd', '4', [[0, 54.5, 47], [1.6, 63, 54.4], [2.2, 63.5, 54.6]]]],
+      ball: [[0, 56.6, 46], [1.6, 64.8, 54], [2.2, 67, 56]],
+      links: [{ a: 'D4', b: 'A10', t0: 1.5, t1: 2.2, label: 'Trip' }],
+      caps: [[0, 'Thornbury #10 breaks, drifting wide'], [0.8, 'Northvale #3 is running level with him']] },
+    f16: { p: [['A9', 'a', '9', [[0, 78, 36], [0.4, 79, 36]]], ['GK', 'k', '1', [[0, 90, 34], [0.6, 86.8, 34.5], [1.2, 86.6, 34.6]], HL]],
+      ball: [[0, 79.6, 36], [0.4, 80, 36], [1.2, 86.6, 34.6], [2.0, 86.6, 34.6]],
+      caps: [[0.4, 'Calder Vale #9 lobs the keeper'], [1.2, 'Caught: two yards outside his area']] },
+    f17: { view: MID, p: [['A10', 'a', '10', [[0, 52, 30], [1.2, 56, 30], [1.8, 56.4, 30]], { down: 1.25 }], ['D8', 'd', '8', [[0, 48, 25], [1.2, 55.6, 29.4], [1.8, 56, 29.6]], HL]],
+      ball: [[0, 52.6, 30], [1.1, 56.6, 30], [1.8, 58, 32]],
+      links: [{ a: 'D8', b: 'A10', t0: 1.1, t1: 1.8, label: 'Studs up, into the ankle' }],
+      caps: [[0, 'Ashford #10 on the ball'], [0.6, 'Fenwick #8 lunges from distance']] },
+    f18: { view: MID, p: [['A8', 'a', '8', [[0, 48, 40], [0.6, 49, 40], [1.4, 50, 40.5]], { down: 1.1 }], ['A6', 'a', '6', [[0, 60, 30], [1.4, 62, 30]]], ['D4', 'd', '4', [[0, 45, 44], [1.0, 49.4, 40.8], [1.4, 49.8, 41]], HL]],
+      ball: [[0, 48.6, 40], [0.5, 49.5, 39.6], [1.4, 61.4, 30.2]],
+      links: [{ a: 'D4', b: 'A8', t0: 0.95, t1: 1.4, label: 'Late, low on the shin' }],
+      caps: [[0.5, 'Harbour City #8 passes'], [0.95, 'Eastbrook #4 arrives a fraction late']] },
+    f19: { view: MID, p: [['A9', 'a', '9', [[0, 40, 40], [1.0, 41, 40.5], [1.6, 41.2, 40.6]], { down: 1.05 }], ['D5', 'd', '5', [[0, 39, 39], [1.0, 40.3, 39.8], [1.6, 40.4, 39.6]], HL], ['A7', 'a', '7', [[0, 74, 18], [1.6, 78, 20]]]],
+      ball: [[0, 74.6, 18], [1.6, 79, 20]],
+      links: [{ a: 'D5', b: 'A9', t0: 0.9, t1: 1.6, label: 'Elbow to the face, ball far away' }],
+      caps: [[0, 'Play is at the other end'], [0.9, 'Westport #5 swings an elbow']] },
+    f21: { view: MID, p: [['A11', 'a', '11', [[0, 56, 20], [1.4, 68, 22], [2.0, 68.6, 22]], Object.assign({ down: 1.5 }, HL)], ['A9', 'a', '9', [[0, 58, 32], [2.0, 70, 32]]], ['A7', 'a', '7', [[0, 56, 46], [2.0, 68, 44]]], ['D8', 'd', '8', [[0, 55, 21.5], [1.4, 67, 22.6], [2.0, 67.4, 22.8]]], ['D4', 'd', '4', [[0, 78, 30], [2.0, 80, 30]]]],
+      ball: [[0, 56.6, 20], [1.4, 68.6, 22], [2.0, 70, 22.5]],
+      links: [{ a: 'D8', b: 'A11', t0: 1.2, t1: 2.0, label: 'Tug on the shirt' }],
+      caps: [[0, 'Northvale break at speed, team-mates in support'], [1.2, 'Eastbrook #8, already booked, tugs #11 back']] },
+    f22: { p: [['A9', 'a', '9', [[0, 89, 26], [1.4, 95.6, 29.6], [2.0, 96.2, 30.2]], { down: 1.6 }], ['D4', 'd', '4', [[0, 89, 28], [1.4, 95.4, 30.8], [2.0, 96.6, 31]], HL], GK_D()],
+      ball: [[0, 92, 27], [1.4, 97.2, 30.6], [2.0, 99, 31]],
+      links: [{ a: 'D4', b: 'A9', t0: 1.0, t1: 1.8, label: 'Shoulder to shoulder, arms down' }],
+      caps: [[0, 'Both race for the ball'], [1.6, '#9 goes over']] },
+    f23: { p: [['A10', 'a', '10', [[0, 89, 41], [1.2, 94, 40], [1.6, 94.6, 40]], Object.assign({ down: 1.3 }, HL)], ['D2', 'd', '2', [[0, 93, 45], [0.9, 94.6, 42.4], [1.6, 94.8, 42.6]]], GK_D()],
+      ball: [[0, 89.6, 41], [1.2, 94.6, 40], [1.6, 96, 40]],
+      caps: [[0, 'Brindle Park #10 dribbles into the box'], [0.9, 'Ashford #2 pulls out of the tackle'], [1.3, 'Down, with no contact']] },
+    f24: { p: [['A5', 'a', '5', [[0, 96, 38], [1.4, 98, 36], [2.2, 98.2, 36]], HL], ['D6', 'd', '6', [[0, 96.6, 38.6], [1.4, 98.6, 36.6], [2.2, 98.8, 36.6]]], ['ACK', 'a', '7', [[0, 104.2, 67.8]]], GK_D([[0, 103.5, 36]])],
+      ball: [[0, 104.5, 67.5], [0.3, 104.4, 67.2], [1.4, 98.6, 40], [2.2, 97, 45]],
+      links: [{ a: 'D6', b: 'A5', t0: 0.6, t1: 2.2, label: 'Both arms around him' }],
+      caps: [[0.3, 'The corner is struck: ball in play'], [0.6, 'Westport #6 wraps his arms around #5']] },
+    f25: { p: [['A9', 'a', '9', [[0, 97, 36], [1.6, 97.5, 36]], HL], ['D4', 'd', '4', [[0, 97.6, 36.6], [1.6, 98, 36.6]]], ['ACK', 'a', '7', [[0, 102, 66], [1.2, 103.8, 67.2]]], REF([[0, 92, 44], [1.6, 93, 43]]), GK_D()],
+      ball: [[0, 104.5, 67.5], [1.6, 104.5, 67.5]],
+      links: [{ a: 'D4', b: 'A9', t0: 0.4, t1: 1.6, label: 'Holding before the kick' }],
+      caps: [[0, 'Corner: the ball has not been kicked yet'], [1.2, 'The referee sees the holding']] },
+    f26: { p: [['D5', 'd', '5', [[0, 88, 30], [0.4, 88.6, 30.2]], HL], ['GK', 'k', '1', [[0, 101, 34], [1.4, 100.2, 33], [2.0, 100.2, 33]], HL], ['A9', 'a', '9', [[0, 84, 36], [2.0, 92, 34]]]],
+      ball: [[0, 88.8, 30.2], [0.4, 89.4, 30.4], [1.4, 100, 33], [2.0, 100.2, 33]],
+      caps: [[0.4, 'Ashford #5 kicks it back to his keeper'], [1.4, 'The keeper picks it up']] },
+    f27: { p: [['GK', 'k', '1', [[0, 101, 34], [1.0, 100, 32], [2.0, 101, 30], [3.0, 100.5, 33]], HL], ['A9', 'a', '9', [[0, 92, 36], [3.0, 93, 35]]], REF([[0, 88, 40], [3.0, 89, 40]])],
+      ball: [[0, 100.6, 34], [1.0, 99.6, 32], [2.0, 100.6, 30], [3.0, 100.1, 33]],
+      caps: [[0, 'The keeper catches the cross'], [1.0, 'Still holding it…'], [2.0, 'The referee counts down from five'], [3.0, 'More than eight seconds']] },
+    f28: { p: [['A9', 'a', '9', [[0, 91, 32], [1.0, 93.4, 33.6]]], ['GK', 'k', '1', [[0, 105, 34], [0.9, 104, 34.5], [1.0, 103.8, 34.6], [1.4, 103.8, 36.4]], HL]],
+      ball: [[0, 94, 34], [1.0, 94, 34], [1.4, 103.9, 36.4], [1.8, 99, 40]],
+      caps: [[0.5, 'The keeper is off his line before the kick'], [1.0, 'Kick'], [1.4, 'Saved']] },
+    f29: { p: [['A10', 'a', '10', [[0, 89, 30], [1.0, 93.2, 33.4], [2.2, 93.2, 33.4], [2.4, 93.6, 33.8]], HL], ['GK', 'k', '1', [[0, 105, 34], [1.6, 105, 34], [1.9, 104.6, 31.6]]]],
+      ball: [[0, 94, 34], [2.3, 94, 34], [2.8, 105.3, 36]],
+      caps: [[1.0, 'Run-up over: he stops completely'], [1.6, 'Waits for the keeper to dive'], [2.3, 'Rolls it in']] },
+    f30: { p: [['A10', 'a', '10', [[0, 91, 32], [1.0, 93.4, 33.6]]], ['A9', 'a', '9', [[0, 87.5, 26], [0.8, 89.5, 27], [1.6, 97, 29]], HL], ['GK', 'k', '1', [[0, 105, 34], [1.2, 104.6, 32]]]],
+      ball: [[0, 94, 34], [1.0, 94, 34], [1.3, 104.9, 30.4], [1.6, 97.2, 29], [2.0, 105.3, 32]],
+      caps: [[0.8, '#9 is inside the box before the kick'], [1.3, 'Off the post'], [1.6, '#9 scores the rebound']] },
+    f31: { p: [['A2', 'a', '2', [[0, 95, -0.5], [0.4, 95, -0.4]], HL], ['D4', 'd', '4', [[0, 98, 22], [1.6, 99, 24]]], ['A9', 'a', '9', [[0, 96, 26], [1.6, 97, 27]]], GK_D([[0, 103.5, 33], [1.6, 103.2, 34]])],
+      ball: [[0, 95, -0.6], [0.4, 95.2, 0], [1.6, 105.3, 32.6]],
+      caps: [[0.4, 'Long throw'], [1.6, 'Straight in: nobody touched it']] },
+    f32: { p: [['A10', 'a', '10', [[0, 84, 28], [0.6, 85.6, 29.4]], HL], ['W1', 'd', '4', [[0, 95, 30]]], ['W2', 'd', '6', [[0, 95, 31]]], ['W3', 'd', '8', [[0, 95, 32]]], REF([[0, 90, 22]]), GK_D()],
+      ball: [[0, 86, 30], [0.6, 86, 30], [1.4, 105.3, 31.2]],
+      caps: [[0, 'Indirect free kick: the referee’s arm is up'], [0.6, '#10 curls it…'], [1.4, '…straight in, no other touch']] },
+    f33: { view: MID, p: [['D8', 'd', '8', [[0, 58, 30], [0.3, 58.5, 30]]], ['D2', 'd', '2', [[0, 70, 48], [1.6, 70, 46]]], REF([[0, 64, 37.5], [1.6, 64.5, 37.5]]), ['A7', 'a', '7', [[0, 62, 42], [1.0, 64, 39.5], [1.8, 72, 38]], HL]],
+      ball: [[0, 58.6, 30], [0.3, 59, 30.4], [0.8, 64, 37.4], [1.0, 64.2, 39.2], [1.8, 72.6, 38]],
+      caps: [[0.3, 'Calder Vale pass'], [0.8, 'It hits the referee…'], [1.0, '…and falls to Eastbrook #7, who breaks']] },
+    f34: { p: [['ACK', 'a', '7', [[0, 104.2, 67.8]]], ['A9', 'a', '9', [[0, 97, 38], [1.6, 99, 37]]], ['D5', 'd', '5', [[0, 97.5, 37], [1.6, 99.4, 36]]], GK_D([[0, 104, 35], [1.6, 103.6, 37]])],
+      ball: [[0, 104.5, 67.5], [0.8, 106.4, 52], [1.2, 106.1, 44], [1.6, 104.4, 37.6]],
+      caps: [[0, 'Westport corner'], [0.8, 'The whole ball bends outside the line…'], [1.6, '…and swerves back in']] },
+    f35: { p: [['A9', 'a', '9', [[0, 95, 34], [0.6, 97, 33]]], ['GK', 'k', '1', [[0, 103.2, 34], [0.9, 104.4, 33.4], [1.4, 104.4, 33.6]], HL]],
+      ball: [[0, 93, 20], [0.6, 97.2, 33], [0.9, 104.96, 33.2], [1.4, 100, 28]],
+      caps: [[0.6, 'Thornbury header'], [0.9, 'Clawed away: a sliver of the ball still on the line']] },
+    f36: { view: FULL, p: [['A10', 'a', '10', [[0, 51.5, 33], [0.4, 52.3, 33.6]], HL], ['A9', 'a', '9', [[0, 52.5, 35.5]]], ['GK', 'k', '1', [[0, 97, 34], [2.0, 101, 33]]], ['D5', 'd', '5', [[0, 64, 30], [2.0, 66, 30]]]],
+      ball: [[0, 52.5, 34], [0.4, 52.6, 34], [2.0, 105.3, 33]],
+      caps: [[0, 'Second-half kick-off'], [0.4, '#10 spots the keeper off his line and shoots'], [2.0, 'In']] },
+    f37: { p: [['D3', 'd', '3', [[0, 101, 68.5], [0.4, 101, 68.3]], HL], ['A9', 'a', '9', [[0, 96, 50], [1.4, 97, 48]]], GK_D([[0, 103.5, 37], [1.4, 103.8, 40]])],
+      ball: [[0, 101, 68.8], [0.4, 101.2, 68.2], [1.4, 105.3, 36.2]],
+      caps: [[0.4, 'Calder Vale throw near their own corner flag'], [1.4, 'It slips straight into their own net']] },
+    f38: { p: [['A9', 'a', '9', [[0, 89, 31], [0.4, 90, 31]]], ['S14', 'd', '14', [[0, 92, 69.5], [0.4, 95, 62], [1.4, 104, 35.4], [1.8, 104.2, 35.4]], HL], GK_D([[0, 103, 30], [1.0, 102.5, 29.5]])],
+      ball: [[0, 89.8, 31], [0.4, 90.4, 31.2], [1.4, 104.2, 35.2], [1.8, 96, 46]],
+      caps: [[0, 'A Fenwick substitute is warming up'], [0.4, 'Eastbrook shot'], [1.4, 'The substitute runs on and kicks it off the line']] },
+    f39: { view: MID, p: [['A10', 'a', '10', [[0, 52, 30], [0.8, 55, 30], [2.6, 56, 31]], { down: 0.9 }], ['D5', 'd', '5', [[0, 48, 27], [0.8, 54.6, 29.6], [2.6, 55, 29.8]], HL], ['A7', 'a', '7', [[0, 58, 36], [2.2, 76, 34], [2.6, 77, 34]]], REF([[0, 50, 40], [2.6, 58, 40]])],
+      ball: [[0, 52.6, 30], [0.8, 55.6, 30.6], [1.0, 58.4, 35.6], [2.2, 76.4, 34], [2.6, 82, 20]],
+      links: [{ a: 'D5', b: 'A10', t0: 0.75, t1: 1.6, label: 'Dangerous studs-up tackle' }],
+      caps: [[0.8, 'Harbour City #5 goes in studs up'], [1.0, 'Ashford keep the ball: advantage'], [2.6, 'The shot goes wide']] },
+  };
 
   VARRoom.addPool({
     clubs: {
@@ -138,15 +291,15 @@
         why: 'Outside his area a goalkeeper is like any other player. Handling the ball to deny a goal is a sending-off, with a direct free kick.' }),
 
       // ---------------------------------------------------------------- fouls and cards
-      inc({ id: 'f17', home: 'FEN', away: 'ASH', minute: 44, score: '0–0', law: L.misconduct,
+      inc({ id: 'f17', home: 'FEN', away: 'ASH', minute: 44, score: '0–0', atk: 'away', law: L.misconduct,
         title: 'Studs up, over the ball', onField: 'Yellow card.', question: 'What colour card?', options: [O.red, O.yellow, O.noCard], answer: 'red',
         text: ['Fenwick #8 lunges from distance, studs showing, over the top of the ball and into the ankle of Ashford #10 with full force.'],
         why: 'A challenge that endangers the safety of an opponent or uses excessive force is serious foul play. That is a red card.' }),
-      inc({ id: 'f18', home: 'EAS', away: 'HAR', minute: 15, score: '0–0', law: L.misconduct,
+      inc({ id: 'f18', home: 'EAS', away: 'HAR', minute: 15, score: '0–0', atk: 'away', law: L.misconduct,
         title: 'Late, but low', onField: 'Foul.', question: 'What colour card?', options: [O.red, O.yellow, O.noCard], answer: 'yellow',
         text: ['Eastbrook #4 arrives a fraction late on Harbour City #8 in midfield. Low contact on the shin, not much speed, no studs up.'],
         why: 'Acting with disregard for the danger to an opponent is reckless, which is a yellow card. Without excessive force or danger to safety it is not a red.' }),
-      inc({ id: 'f19', home: 'WES', away: 'KIN', minute: 70, score: '1–0', law: L.misconduct,
+      inc({ id: 'f19', home: 'WES', away: 'KIN', minute: 70, score: '1–0', atk: 'away', law: L.misconduct,
         title: 'Elbow off the ball', onField: 'No decision (unseen).', question: 'What does VAR recommend?', options: [O.red, O.yellow, O.noCard], answer: 'red',
         text: ['With play at the other end, Westport #5 swings an elbow into the face of Kingsmere #9 as they jostle. Neither player is near the ball.'],
         why: 'Using force or brutality against an opponent when not challenging for the ball is violent conduct. That is a red card, and VAR can step in for it.' }),

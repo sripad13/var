@@ -11,7 +11,9 @@
  *    Click Deploy, authorise, and copy the Web app URL (ends in /exec).
  * 4. Put that URL in lbUrl in js/config.js.
  *
- * Daily scores land in a "Scores" tab (one row per player per day). Delete a row to remove a score.
+ * Daily results land in a "Scores" tab (one row per player per day). Delete a row to remove a result.
+ * The leaderboard ranks players by the share of correct calls across every daily quiz they played.
+ * From QUALIFY_FROM onwards only players with MIN_DAYS or more days count (switches on by itself).
  * Player sign-ups (name, country, X, email) land in a private "Players" tab. Emails are never returned.
  * Fan votes are counted in Script Properties (File → Project properties), one counter per incident.
  *
@@ -19,10 +21,11 @@
  * That keeps the same URL. Tests: `npm test` from the repo root.
  *
  * API (all JSON; POST bodies are sent as text/plain so browsers skip the CORS preflight):
- *   GET  ?day=YYYY-MM-DD                         → top 50 for that day [{ name, country, x, total }]
+ *   GET  ?board=all                              → top 50 [{ name, country, x, pct, correct, answered, days }]
  *   GET  ?set=<set>&ids=a,b,c                    → { a: { opt: n, ... }, ... }
  *   POST { type: 'player', name, country, x, email }
- *   POST { type: 'score', day, name, country, x, total, device } → { ok, rank, top }
+ *   POST { type: 'score', day, name, country, x, total, correct, answered, device }
+ *        → { ok, rank, days, minDays, top }   (rank is null until the player has MIN_DAYS days)
  *   POST { type: 'vote', set, incident, option, device }        → { ok, counts: { opt: n } }
  */
 
@@ -30,7 +33,9 @@ const SHEET_NAME = 'Scores';
 const TOP_N = 50;
 const TOP_CACHE_SECONDS = 30;
 const MAX_TOTAL = 750; // 5 incidents × (100 + 50 speed bonus)
-const HEADERS = ['time', 'day', 'name', 'total', 'country', 'x', 'device'];
+const HEADERS = ['time', 'day', 'name', 'total', 'country', 'x', 'device', 'correct', 'answered'];
+const MIN_DAYS = 5;
+const QUALIFY_FROM = '2026-12-14'; // a week after launch; before this, everyone with one day counts
 const PLAYERS_SHEET = 'Players';
 const PLAYER_HEADERS = ['time', 'name', 'country', 'x', 'email'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -108,26 +113,47 @@ function savePlayer_(d) {
   return json_({ ok: true });
 }
 
-// ---------------------------------------------------------------- daily scores
+// ---------------------------------------------------------------- daily results and the board
 
-function rowsFor_(day) {
+function allRows_() {
   return sheet_().getDataRange().getValues().slice(1)
-    .filter(r => r[2] !== '' && String(r[1]) === day)
-    .map(r => ({ t: new Date(r[0]).getTime(), name: String(r[2]), total: Number(r[3]), country: String(r[4] || ''), x: String(r[5] || ''), device: String(r[6] || '') }))
-    .sort((a, b) => b.total - a.total || a.t - b.t);
+    .filter(r => r[2] !== '' && r[6] !== '')
+    .map(r => ({ t: new Date(r[0]).getTime(), day: String(r[1]), name: String(r[2]), total: Number(r[3]), country: String(r[4] || ''), x: String(r[5] || ''), device: String(r[6]), correct: Number(r[7]) || 0, answered: Number(r[8]) || 0 }));
 }
 
-function strip_(r) { return { name: r.name, country: r.country, x: r.x, total: r.total }; }
+function minDays_() {
+  return Utilities.formatDate(new Date(), 'Etc/UTC', 'yyyy-MM-dd') >= QUALIFY_FROM ? MIN_DAYS : 1;
+}
 
-function top_(day, rows) {
+// One entry per device: correct calls ÷ calls answered over all days played; latest name shown.
+function board_(rows) {
+  const by = {};
+  rows.forEach(r => {
+    const p = by[r.device] || (by[r.device] = { device: r.device, days: 0, correct: 0, answered: 0, t: r.t, last: 0 });
+    p.days += 1;
+    p.correct += r.correct;
+    p.answered += r.answered;
+    if (r.t >= p.last) { p.last = r.t; p.name = r.name; p.country = r.country; p.x = r.x; }
+    p.t = Math.min(p.t, r.t);
+  });
+  const min = minDays_();
+  return Object.keys(by).map(k => by[k])
+    .filter(p => p.answered > 0 && p.days >= min)
+    .map(p => Object.assign(p, { pct: Math.round((p.correct / p.answered) * 1000) / 10 }))
+    .sort((a, b) => b.pct - a.pct || b.answered - a.answered || a.t - b.t);
+}
+
+function strip_(p) { return { name: p.name, country: p.country, x: p.x, pct: p.pct, correct: p.correct, answered: p.answered, days: p.days }; }
+
+function top_(board) {
   const cache = CacheService.getScriptCache();
-  if (!rows) {
-    const hit = cache.get('top:' + day);
+  if (!board) {
+    const hit = cache.get('top');
     if (hit) return JSON.parse(hit);
-    rows = rowsFor_(day);
+    board = board_(allRows_());
   }
-  const top = rows.slice(0, TOP_N).map(strip_);
-  cache.put('top:' + day, JSON.stringify(top), TOP_CACHE_SECONDS);
+  const top = board.slice(0, TOP_N).map(strip_);
+  cache.put('top', JSON.stringify(top), TOP_CACHE_SECONDS);
   return top;
 }
 
@@ -144,26 +170,30 @@ function saveScore_(d) {
   const country = cleanCountry_(d.country);
   const x = cleanX_(d.x);
   const total = Math.round(Number(d.total));
+  const correct = Math.round(Number(d.correct));
+  const answered = Math.round(Number(d.answered));
   const device = String(d.device || '');
   const valid = dayOk_(day) && name.length >= 1 && !isVulgar_(name) && country &&
-    total >= 0 && total <= MAX_TOTAL && DEVICE_RE.test(device);
+    total >= 0 && total <= MAX_TOTAL && DEVICE_RE.test(device) &&
+    answered >= 1 && answered <= 5 && correct >= 0 && correct <= answered && total <= correct * 150;
   if (!valid) return json_({ ok: false, error: 'invalid score' });
 
-  // One score per device per day: the first one counts.
+  // One result per device per day: the first one counts.
   const result = locked_(() => {
-    const rows = rowsFor_(day);
-    const mine = rows.find(r => r.device === device);
-    if (mine) return { rows, row: mine, dup: true };
-    const now = new Date();
-    sheet_().appendRow([now, day, safe_(name), total, safe_(country), x, device]);
-    const row = { t: now.getTime(), name, total, country, x, device };
-    rows.push(row);
-    rows.sort((a, b) => b.total - a.total || a.t - b.t);
-    return { rows, row, dup: false };
+    const rows = allRows_();
+    const dup = rows.some(r => r.device === device && r.day === day);
+    if (!dup) {
+      const now = new Date();
+      sheet_().appendRow([now, day, safe_(name), total, safe_(country), x, device, correct, answered]);
+      rows.push({ t: now.getTime(), day, name, total, country, x, device, correct, answered });
+    }
+    return { rows, dup };
   });
   if (!result) return json_({ ok: false, error: 'busy' });
-  const rank = result.rows.indexOf(result.row) + 1;
-  return json_({ ok: true, rank, already: result.dup, top: top_(day, result.rows) });
+  const board = board_(result.rows);
+  const i = board.findIndex(p => p.device === device);
+  const days = result.rows.filter(r => r.device === device).length;
+  return json_({ ok: true, already: result.dup, rank: i > -1 ? i + 1 : null, days, minDays: minDays_(), top: top_(board) });
 }
 
 // ---------------------------------------------------------------- fan votes
@@ -206,9 +236,7 @@ function getCounts_(set, ids) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.set) return getCounts_(String(p.set), p.ids);
-  const day = String(p.day || '');
-  if (!DAY_RE.test(day)) return json_([]);
-  return json_(top_(day));
+  return json_(top_());
 }
 
 function doPost(e) {
