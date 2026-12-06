@@ -1,5 +1,5 @@
 /* Shared by chelsea-liverpool-pl2627.html and the pages from scripts/build-quiz.js */
-  :root { --yellow:#ffd60a; --red:#e63946; --green:#22c55e; --ink:#111; }
+  :root { --yellow:#ffd60a; --red:#c1121f; --green:#22c55e; --ink:#111; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100vh; font-family: Archivo, system-ui, sans-serif; color:#fff;
     background: linear-gradient(180deg,#05070a 0%,#0a140e 38%,#133a24 75%,#1d6a3a 100%) fixed; }
