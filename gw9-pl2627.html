@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gameweek 9: VAR Room | The Sportzine</title>
+<meta name="description" content="Gameweek 9: Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --yellow:#ffd60a; --red:#e63946; --green:#22c55e; --ink:#111; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; font-family: Archivo, system-ui, sans-serif; color:#fff;
+    background: linear-gradient(180deg,#05070a 0%,#0a140e 38%,#133a24 75%,#1d6a3a 100%) fixed; }
+  .bar { position:sticky; top:0; z-index:10; background:#111317; display:flex; justify-content:space-between; align-items:center; padding:12px 22px; }
+  .bar img { height:22px; display:block; }
+  .fpl { background:#f0ee1f; color:#111; font-weight:800; font-size:13px; padding:7px 12px; border-radius:6px; text-decoration:none; }
+  .wrap { max-width:560px; margin:0 auto; padding:22px; display:grid; gap:18px; }
+  h1 { font:400 40px/0.98 'Archivo Black', sans-serif; text-transform:uppercase; margin:6px 0 0; text-shadow:4px 4px 0 #111; }
+  h1 em { font-style:normal; background:var(--yellow); color:var(--ink); padding:0 8px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); text-shadow:none; }
+  .status { display:inline-block; justify-self:start; background:var(--red); color:#fff; font-weight:900; font-size:12px; letter-spacing:.06em; padding:5px 10px; border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); }
+  .card { background:#fff; color:var(--ink); border:3px solid var(--ink); box-shadow:6px 6px 0 var(--ink); padding:18px; display:grid; gap:12px; }
+  .card h2 { font:400 22px/1.1 'Archivo Black', sans-serif; text-transform:uppercase; margin:0; }
+  .min { font-weight:900; background:var(--ink); color:#fff; padding:2px 8px; }
+  .label { font-size:12px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:#555; margin:0; }
+  p { margin:0; line-height:1.5; }
+  .embed { display:flex; justify-content:center; min-height:120px; }
+  .embed .twitter-tweet { margin:0 !important; }
+  .choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { font:400 16px 'Archivo Black', sans-serif; text-transform:uppercase; padding:14px; background:#fff; color:var(--ink);
+    border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); cursor:pointer; }
+  button:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:5px 5px 0 var(--ink); }
+  button:disabled { cursor:default; }
+  button:focus-visible { outline:3px solid var(--yellow); outline-offset:3px; }
+  button.right { background:var(--green); }
+  .reveal { display:none; gap:12px; border-top:3px dashed var(--ink); padding-top:14px; }
+  .reveal.show { display:grid; }
+  .result { font:400 18px 'Archivo Black', sans-serif; text-transform:uppercase; margin:0; }
+  blockquote { margin:0; padding:10px 12px; border-left:6px solid var(--yellow); background:#f5f5f5; font-weight:700; }
+  .rule { background:#f5f5f5; border:2px solid var(--ink); padding:12px; font-size:15px; line-height:1.5; }
+  .rule b { display:block; font-size:12px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+  .verdict { background:var(--yellow); border:3px solid var(--ink); padding:12px; font-weight:700; }
+  .verdict b { font-family:'Archivo Black', sans-serif; font-weight:400; text-transform:uppercase; }
+  details { font-size:14px; }
+  summary { font-weight:900; cursor:pointer; }
+  a { color:var(--ink); font-weight:700; }
+  .foot { font-size:13px; color:#d6ddd8; }
+  .foot a { color:var(--yellow); }
+
+  .nav { display:flex; flex-wrap:wrap; gap:8px; }
+  .nav a { background:#fff; color:var(--ink); border:2px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:6px 10px; font-weight:900; font-size:13px; text-decoration:none; }
+  .nav a.on { background:var(--yellow); }
+  .score { position:sticky; top:46px; z-index:5; justify-self:start; background:var(--yellow); color:var(--ink); border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); padding:6px 12px; font-weight:900; }
+  .match { font-weight:900; }
+  .setup { color:#333; }
+  button.wrong { background:#ffd1d4; }
+  .result.win { color:#15803d; } .result.lose { color:var(--red); }
+  h3 { font:400 15px 'Archivo Black', sans-serif; text-transform:uppercase; margin:10px 0 0; color:#fff; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a href="https://thesportzine.com" aria-label="The Sportzine home"><img src="img/sportzine-logo.png" alt="The Sportzine"></a>
+  <a class="fpl" href="https://fpl.thesportzine.com">FPL Tips</a>
+</header>
+<main class="wrap">
+  <div>
+    <span class="status">PL 2026/27</span>
+    <h1>Gameweek 9: <em>penalty or not?</em></h1>
+  </div>
+  <p class="score" id="score">You 0 · VAR 0</p>
+  
+  <section class="card" data-i="0">
+    <p class="label">Gameweek 9 · <span class="match">Chelsea v Manchester United</span></p>
+    <h2>Caicedo on Maguire <span class="min">31'</span></h2>
+    <p class="setup">Caicedo and Maguire were both engaged, making similar movements.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Caicedo and Maguire were both engaged, making similar movements.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="1">
+    <p class="label">Gameweek 9 · <span class="match">Chelsea v Manchester United</span></p>
+    <h2>Martinez on Fofana <span class="min">60'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Penalty given (changed after a VAR review). Martinez's challenge on Fofana was reviewed for a penalty and a reckless foul. VAR intervened.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="2">
+    <p class="label">Gameweek 9 · <span class="match">Chelsea v Manchester United</span></p>
+    <h2>Martinez on Fofana <span class="min">60'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Second yellow</button>
+      <button data-pick="no">No second yellow</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No second yellow. The same Martinez challenge, reviewed as a reckless tackle (second caution).</blockquote>
+      <div class="rule"><b>Law 12 · Second caution</b>A second caution in the same match is a sending-off. Cautions include reckless fouls, stopping a promising attack, unsporting behaviour such as simulation, and delaying the restart of play.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="3">
+    <p class="label">Gameweek 9 · <span class="match">Coventry City v Sunderland</span></p>
+    <h2>Torp on Rigg <span class="min">7'</span></h2>
+    <p class="setup">Torp stepped on top of Rigg's foot.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Red card</button>
+      <button data-pick="no">No red card</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No red card. Torp stepped on top of Rigg's foot.</blockquote>
+      <div class="rule"><b>Law 12 · Sending-off offences</b>A player is sent off for serious foul play (a challenge that endangers an opponent's safety or uses excessive force) or violent conduct (using excessive force or brutality against an opponent when not challenging for the ball). A reckless foul is a yellow card.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="4">
+    <p class="label">Gameweek 9 · <span class="match">Coventry City v Sunderland</span></p>
+    <h2>Sangulo on Sakamoto <span class="min">43'</span></h2>
+    <p class="setup">Sangulo made brief, minor contact with Sakamoto's hair.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Red card</button>
+      <button data-pick="no">No red card</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No red card. Sangulo made brief, minor contact with Sakamoto's hair.</blockquote>
+      <div class="rule"><b>Law 12 · Sending-off offences</b>A player is sent off for serious foul play (a challenge that endangers an opponent's safety or uses excessive force) or violent conduct (using excessive force or brutality against an opponent when not challenging for the ball). A reckless foul is a yellow card.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="5">
+    <p class="label">Gameweek 9 · <span class="match">Coventry City v Sunderland</span></p>
+    <h2>Pinnock handball <span class="min">62'</span></h2>
+    <p class="setup">Pinnock blocked a shot with his arm raised to shoulder height and extended.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Penalty given (changed after a VAR review). Pinnock blocked a shot with his arm raised to shoulder height and extended. VAR intervened.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="6">
+    <p class="label">Gameweek 9 · <span class="match">Coventry City v Sunderland</span></p>
+    <h2>Alderete on Rudoni <span class="min">90+9'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Second yellow</button>
+      <button data-pick="no">No second yellow</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Second yellow given. Alderete was booked a second time for stopping a promising attack by Rudoni.</blockquote>
+      <div class="rule"><b>Law 12 · Second caution</b>A second caution in the same match is a sending-off. Cautions include reckless fouls, stopping a promising attack, unsporting behaviour such as simulation, and delaying the restart of play.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="7">
+    <p class="label">Gameweek 9 · <span class="match">Manchester City v Brighton &amp; Hove Albion</span></p>
+    <h2>Gomez handball <span class="min">9'</span></h2>
+    <p class="setup">The ball deflected off a teammate from close range onto the Brighton player's arm.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. The ball deflected off a teammate from close range onto the Brighton player's arm.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="8">
+    <p class="label">Gameweek 9 · <span class="match">Manchester City v Brighton &amp; Hove Albion</span></p>
+    <h2>Dunk handball <span class="min">15'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Possible handball by Dunk; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="9">
+    <p class="label">Gameweek 9 · <span class="match">Manchester City v Brighton &amp; Hove Albion</span></p>
+    <h2>Vuskovic handball <span class="min">44'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Possible handball by Vuskovic; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="10">
+    <p class="label">Gameweek 9 · <span class="match">Manchester City v Brighton &amp; Hove Albion</span></p>
+    <h2>Dunk handball <span class="min">45+2'</span></h2>
+    <p class="setup">The ball struck Dunk's thigh and arm before hitting his other arm, which was by his side.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. The ball struck Dunk's thigh and arm before hitting his other arm, which was by his side.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="11">
+    <p class="label">Gameweek 9 · <span class="match">Brentford v Nottingham Forest</span></p>
+    <h2>Ajer handball <span class="min">10'</span></h2>
+    <p class="setup">Ajer's arms were inside his bodyline.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Ajer's arms were inside his bodyline.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="12">
+    <p class="label">Gameweek 9 · <span class="match">Hull City v Ipswich Town</span></p>
+    <h2>Egan handball <span class="min">18'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Possible handball by Egan; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="13">
+    <p class="label">Gameweek 9 · <span class="match">Hull City v Ipswich Town</span></p>
+    <h2>Mendy on O'Shea <span class="min">18'</span></h2>
+    <p class="setup">Mendy held O'Shea in a sustained way, with O'Shea and Florentino also involved.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Mendy held O'Shea in a sustained way, with O'Shea and Florentino also involved.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="14">
+    <p class="label">Gameweek 9 · <span class="match">Hull City v Ipswich Town</span></p>
+    <h2>Mendy on O'Shea <span class="min">21'</span></h2>
+    <p class="setup">O'Shea held an opponent before the corner; Florentino blocked once the ball was in play, before Mendy's hold.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. O'Shea held an opponent before the corner; Florentino blocked once the ball was in play, before Mendy's hold.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="15">
+    <p class="label">Gameweek 9 · <span class="match">Hull City v Ipswich Town</span></p>
+    <h2>Mendy on Emersonn <span class="min">54'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Mendy's contact with Emersonn was just outside the area.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="16">
+    <p class="label">Gameweek 9 · <span class="match">Hull City v Ipswich Town</span></p>
+    <h2>Giles on Daizen <span class="min">73'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Giles challenged Daizen; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="17">
+    <p class="label">Gameweek 9 · <span class="match">Tottenham Hotspur v Crystal Palace</span></p>
+    <h2>Mateta on Van de Ven <span class="min">11'</span></h2>
+    <p class="setup">Mateta made a late, forceful challenge on Van de Ven's Achilles.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Red card</button>
+      <button data-pick="no">No red card</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Red card given (changed after a VAR review). Mateta made a late, forceful challenge on Van de Ven's Achilles. VAR intervened.</blockquote>
+      <div class="rule"><b>Law 12 · Sending-off offences</b>A player is sent off for serious foul play (a challenge that endangers an opponent's safety or uses excessive force) or violent conduct (using excessive force or brutality against an opponent when not challenging for the ball). A reckless foul is a yellow card.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="18">
+    <p class="label">Gameweek 9 · <span class="match">Aston Villa v Fulham</span></p>
+    <h2>Robinson on Alysson <span class="min">6'</span></h2>
+    <p class="setup">Robinson was slightly ahead of Alysson when contact was made.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Robinson was slightly ahead of Alysson when contact was made.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="19">
+    <p class="label">Gameweek 9 · <span class="match">Aston Villa v Fulham</span></p>
+    <h2>Berge handball <span class="min">12'</span></h2>
+    <p class="setup">The ball struck Berge's arm, raised above his head.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Penalty given (changed after a VAR review). The ball struck Berge's arm, raised above his head. VAR intervened.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="20">
+    <p class="label">Gameweek 9 · <span class="match">Aston Villa v Fulham</span></p>
+    <h2>Berge handball <span class="min">90+4'</span></h2>
+    <p class="setup">Berge's arms were inside his bodyline.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Berge's arms were inside his bodyline.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="21">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Timber on Isak <span class="min">20'</span></h2>
+    <p class="setup">Timber held Isak briefly.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Timber held Isak briefly.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="22">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Timber on Isak <span class="min">20'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Red card</button>
+      <button data-pick="no">No red card</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No red card. The same Timber challenge on Isak, reviewed for DOGSO.</blockquote>
+      <div class="rule"><b>Law 12 · DOGSO</b>A player is sent off for denying an obvious goal-scoring opportunity by an offence. The referee weighs the distance to goal, the direction of play, the chance of keeping or gaining control of the ball, and the position and number of defenders. Inside the area, a foul that is an attempt to play the ball is a yellow card instead.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="23">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Timber on MacAllister <span class="min">29'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Timber challenged Mac Allister; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="24">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Tzolis on Gakpo <span class="min">29'</span></h2>
+    <p class="setup">Tzolis made contact with Gakpo.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Tzolis made contact with Gakpo.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="25">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Timber handball <span class="min">35'</span></h2>
+    <p class="setup">The ball struck Timber's supporting arm.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. The ball struck Timber's supporting arm.</blockquote>
+      <div class="rule"><b>Law 12 · Handball</b>It is a handball offence if a player deliberately touches the ball with the hand or arm, or makes the body unnaturally bigger with the hand or arm. It is usually not an offence if the ball comes off the player's own body, or the arm is close to the body or in a position that is natural for that movement. The top of the arm counts from the bottom of the armpit.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="26">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Madueke on MacAllister <span class="min">79'</span></h2>
+    <p class="setup">Madueke made contact with Mac Allister, who reacted.</p>
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Second yellow</button>
+      <button data-pick="no">No second yellow</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No second yellow. Madueke made contact with Mac Allister, who reacted.</blockquote>
+      <div class="rule"><b>Law 12 · Second caution</b>A second caution in the same match is a sending-off. Cautions include reckless fouls, stopping a promising attack, unsporting behaviour such as simulation, and delaying the restart of play.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="27">
+    <p class="label">Gameweek 9 · <span class="match">Liverpool v Arsenal</span></p>
+    <h2>Madueke on MacAllister <span class="min">79'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Red card</button>
+      <button data-pick="no">No red card</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No red card. Same Madueke contact, considered for a red card.</blockquote>
+      <div class="rule"><b>Law 12 · Sending-off offences</b>A player is sent off for serious foul play (a challenge that endangers an opponent's safety or uses excessive force) or violent conduct (using excessive force or brutality against an opponent when not challenging for the ball). A reckless foul is a yellow card.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="28">
+    <p class="label">Gameweek 9 · <span class="match">Newcastle United v Everton</span></p>
+    <h2>Rohl on Hall <span class="min">69'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Penalty</button>
+      <button data-pick="no">No penalty</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>No penalty. Rohl challenged Hall; no further detail given.</blockquote>
+      <div class="rule"><b>Law 12 · Fouls</b>A direct free kick (a penalty inside the area) is given if a player kicks, trips, pushes, charges, jumps at, strikes or tackles an opponent in a way that is careless, reckless or uses excessive force. Holding an opponent, or impeding an opponent with contact, is also a direct free kick offence. Contact on its own is not a foul.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <section class="card" data-i="29">
+    <p class="label">Gameweek 9 · <span class="match">Newcastle United v Everton</span></p>
+    <h2>Ramsey on Armstrong <span class="min">90+8'</span></h2>
+    
+    <p class="label">Your call</p>
+    <div class="choices">
+      <button data-pick="yes">Second yellow</button>
+      <button data-pick="no">No second yellow</button>
+    </div>
+    <div class="reveal">
+      <p class="result" data-role="result"></p>
+      <p class="label">What VAR did</p>
+      <blockquote>Second yellow given. Ramsey's challenge on Armstrong led to a second caution.</blockquote>
+      <div class="rule"><b>Law 12 · Second caution</b>A second caution in the same match is a sending-off. Cautions include reckless fouls, stopping a promising attack, unsporting behaviour such as simulation, and delaying the restart of play.</div>
+      <div class="verdict" data-role="verdict"></div>
+    </div>
+  </section>
+  <h3>Gameweeks</h3><nav class="nav"><a href="gw1-pl2627">GW1</a><a href="gw2-pl2627">GW2</a><a href="gw3-pl2627">GW3</a><a href="gw4-pl2627">GW4</a><a href="gw5-pl2627">GW5</a><a href="gw6-pl2627">GW6</a><a href="gw7-pl2627">GW7</a><a href="gw8-pl2627">GW8</a><a href="gw9-pl2627" class="on">GW9</a><a href="gw10-pl2627">GW10</a></nav>
+  <h3>Clubs</h3><nav class="nav"><a href="arsenal-pl2627">Arsenal</a><a href="aston-villa-pl2627">Aston Villa</a><a href="bournemouth-pl2627">Bournemouth</a><a href="brentford-pl2627">Brentford</a><a href="brighton-pl2627">Brighton &amp; Hove Albion</a><a href="chelsea-pl2627">Chelsea</a><a href="coventry-pl2627">Coventry City</a><a href="crystal-palace-pl2627">Crystal Palace</a><a href="everton-pl2627">Everton</a><a href="fulham-pl2627">Fulham</a><a href="hull-pl2627">Hull City</a><a href="ipswich-pl2627">Ipswich Town</a><a href="leeds-pl2627">Leeds United</a><a href="liverpool-pl2627">Liverpool</a><a href="man-city-pl2627">Manchester City</a><a href="man-utd-pl2627">Manchester United</a><a href="newcastle-pl2627">Newcastle United</a><a href="nottingham-forest-pl2627">Nottingham Forest</a><a href="sunderland-pl2627">Sunderland</a><a href="tottenham-pl2627">Tottenham Hotspur</a></nav>
+  <details class="card">
+    <summary>Sources and limits</summary>
+    <p>Incidents and what happened: Premier League Key Match Incidents reports for each round (<a href="https://resources.premierleague.pulselive.com/premierleague/document/2026/11/10/1512901c-6615-403d-8d14-ed9e8395f30a/2026-27-KMI-Match-Round-9-decisions.pdf">GW9</a>). Descriptions are summaries; panel votes and correct/incorrect ratings are left out.</p>
+    <p>Answers are scored against the IFAB Laws of the Game 2026/27, not the Premier League panel.</p>
+  </details>
+  <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
+</main>
+<script>
+  const DATA = [{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":true,"l":true,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Second yellow","No second yellow"],"r":""},{"v":false,"l":false,"o":["Red card","No red card"],"r":""},{"v":false,"l":false,"o":["Red card","No red card"],"r":""},{"v":true,"l":true,"o":["Penalty","No penalty"],"r":""},{"v":true,"l":true,"o":["Second yellow","No second yellow"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":true,"o":["Penalty","No penalty"],"r":"Mendy held O'Shea in a sustained way. Holding an opponent is a direct free kick offence under Law 12, whatever the force, so a penalty."},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":true,"l":true,"o":["Red card","No red card"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":true,"l":true,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":true,"o":["Penalty","No penalty"],"r":"Timber held Isak. Holding is a direct free kick offence under Law 12 even when brief, so a penalty."},{"v":false,"l":false,"o":["Red card","No red card"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":false,"l":false,"o":["Second yellow","No second yellow"],"r":""},{"v":false,"l":false,"o":["Red card","No red card"],"r":""},{"v":false,"l":false,"o":["Penalty","No penalty"],"r":""},{"v":true,"l":true,"o":["Second yellow","No second yellow"],"r":""}];
+  let you = 0, varScore = 0;
+  const score = document.getElementById('score');
+  document.querySelectorAll('.card[data-i]').forEach((card) => {
+    const d = DATA[card.dataset.i];
+    const reveal = card.querySelector('.reveal');
+    card.querySelectorAll('.choices button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pickYes = btn.dataset.pick === 'yes';
+        const lawLabel = d.l ? d.o[0] : d.o[1];
+        card.querySelectorAll('.choices button').forEach((b) => {
+          b.disabled = true;
+          if ((b.dataset.pick === 'yes') === d.l) b.classList.add('right');
+        });
+        if (pickYes !== d.l) btn.classList.add('wrong');
+        const res = reveal.querySelector('[data-role="result"]');
+        const ver = reveal.querySelector('[data-role="verdict"]');
+        const userRight = pickYes === d.l, varRight = d.v === d.l;
+        if (userRight) you++;
+        if (varRight) varScore++;
+        if (userRight && varRight) {
+          res.textContent = 'You are right!'; res.className = 'result win';
+          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> VAR got this one right too.';
+        } else if (userRight) {
+          res.textContent = 'You are smarter than VAR!'; res.className = 'result win';
+          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> VAR got it wrong. ' + d.r;
+        } else if (varRight) {
+          res.textContent = 'VAR won this one.'; res.className = 'result lose';
+          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b>';
+        } else {
+          res.textContent = 'You and VAR both missed it.'; res.className = 'result lose';
+          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> ' + d.r;
+        }
+        if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
+        reveal.classList.add('show');
+      });
+    });
+  });
+</script>
+</body>
+</html>
