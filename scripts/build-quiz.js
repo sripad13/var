@@ -247,6 +247,16 @@ ${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"
   <h3>Clubs</h3><nav class="nav">${clubNav}</nav>
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
 `}</main>
+${share && share.board ? `<div class="submit-bar" id="submit-bar" hidden><button type="button" disabled>Submit answers</button></div>
+<div class="pop" id="submit-pop" role="dialog" aria-modal="true" aria-labelledby="sub-t" hidden>
+  <div class="pop-card">
+    <button class="pop-x" data-role="sub-close" aria-label="Close">×</button>
+    <p class="label">All ${list.length} called</p>
+    <h2 id="sub-t">Submit your answers?</h2>
+    <p class="pop-sub">You can close this and change any answer first. Once you submit, your answers are final.</p>
+    <div data-role="sub-body"></div>
+  </div>
+</div>` : ''}
 ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-labelledby="pop-t" hidden>
   <div class="pop-card">
     <button class="pop-x" data-role="pop-close" aria-label="Close">×</button>
@@ -336,16 +346,54 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
     done++;
   }
 
-  // Locks a card on the player's pick without showing whether it was right.
-  function lock(card, pickYes) {
-    card.querySelectorAll('.choices button').forEach((b) => {
-      b.disabled = true;
-      b.classList.toggle('picked', (b.dataset.pick === 'yes') === pickYes);
+  // Hold mode: a pick only highlights the button; it can be changed until the answers are submitted.
+  function mark(card, pickYes) {
+    card.querySelectorAll('.choices button').forEach((b) => b.classList.toggle('picked', (b.dataset.pick === 'yes') === pickYes));
+  }
+  const count = () => cards.filter((c) => saved.picks[DATA[c.dataset.i].id] !== undefined).length;
+  const bar = document.getElementById('submit-bar');
+  function progress() {
+    const n = count();
+    if (score) score.textContent = n + ' of ' + DATA.length + ' called';
+    if (bar) {
+      bar.hidden = saved.done || n === 0;
+      bar.querySelector('button').disabled = n < DATA.length;
+      bar.querySelector('button').textContent = n < DATA.length ? 'Submit answers (' + n + '/' + DATA.length + ')' : 'Submit my answers';
+    }
+  }
+
+  // Submit popup: sign-up fields (first time only), then the answers are final.
+  function openSubmit() {
+    const box = document.getElementById('submit-pop');
+    if (!box || saved.done) return;
+    const body = box.querySelector('[data-role="sub-body"]');
+    const B = window.VARBoard;
+    const go = () => { box.hidden = true; finalize(); };
+    if (B && B.enabled && !B.profile()) {
+      body.innerHTML = B.formHTML(null, 'Submit my answers');
+      B.bindForm(body.querySelector('form'), go);
+      setTimeout(() => body.querySelector('input[name="name"]').focus(), 30);
+    } else {
+      const who = B && B.enabled && B.profile() ? '<p class="vr-note">Submitting as <b>' + B.profile().name + '</b>.</p>' : '';
+      body.innerHTML = who + '<button class="vr-go" type="button">Submit my answers</button>';
+      body.querySelector('button').onclick = go;
+    }
+    box.hidden = false;
+  }
+
+  // Answers are final: lock every card, score it, show the result.
+  function finalize() {
+    cards.forEach((card) => {
+      const d = DATA[card.dataset.i];
+      const p = saved.picks[d.id];
+      if (p === undefined) return;
+      tally(p, d);
+      card.querySelectorAll('.choices button').forEach((b) => { b.disabled = true; });
     });
-    const note = document.createElement('p');
-    note.className = 'locked';
-    note.textContent = 'Locked in. Answers at the end.';
-    card.querySelector('.choices').after(note);
+    saved.done = true;
+    save();
+    progress();
+    setTimeout(showShare, 200);
   }
 
   function showAnswers() {
@@ -353,8 +401,6 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
       const d = DATA[card.dataset.i];
       const p = saved.picks[d.id];
       if (p === undefined) return;
-      const l = card.querySelector('.locked');
-      if (l) l.remove();
       judge(card, p);
       fans(card, p);
     });
@@ -366,37 +412,48 @@ ${share || boardJs ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.s
     const d = DATA[card.dataset.i];
     card.querySelectorAll('.choices button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        // Pages with a board ask for name and country at the first call, then make it.
-        if (HOLD && window.VARBoard && VARBoard.enabled && !VARBoard.profile()) { VARBoard.gate(() => btn.click()); return; }
         const pickYes = btn.dataset.pick === 'yes';
-        tally(pickYes, d);
         if (!HOLD) {
+          tally(pickYes, d);
           judge(card, pickYes);
           fans(card, pickYes);
           if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
           return;
         }
+        if (saved.done) return;
+        const first = count() < DATA.length;
         saved.picks[d.id] = pickYes;
-        if (done === DATA.length) saved.done = true;
         save();
-        lock(card, pickYes);
-        if (score) score.textContent = done + ' of ' + DATA.length + ' called';
-        if (saved.done) setTimeout(showShare, 400);
+        mark(card, pickYes);
+        progress();
+        if (first && count() === DATA.length) setTimeout(openSubmit, 300);
       });
     });
   });
 
-  // Coming back: restore the picks; a finished quiz shows its result instead of starting over.
+  // Coming back: restore the picks (still changeable); a submitted quiz shows its result.
   if (HOLD) {
+    const sp = document.getElementById('submit-pop');
+    if (sp) {
+      sp.querySelector('[data-role="sub-close"]').onclick = () => { sp.hidden = true; };
+      sp.onclick = (e) => { if (e.target === sp) sp.hidden = true; };
+    }
+    if (bar) bar.querySelector('button').onclick = openSubmit;
     cards.forEach((card) => {
-      const d = DATA[card.dataset.i];
-      const p = saved.picks[d.id];
-      if (p === undefined) return;
-      tally(p, d);
-      lock(card, p);
+      const p = saved.picks[DATA[card.dataset.i].id];
+      if (p !== undefined) mark(card, p);
     });
-    if (score) score.textContent = done + ' of ' + DATA.length + ' called';
-    if (saved.done) { showAnswers(); setTimeout(() => showShare(true), 300); }
+    progress();
+    if (saved.done) {
+      cards.forEach((card) => {
+        const d = DATA[card.dataset.i];
+        const p = saved.picks[d.id];
+        if (p !== undefined) tally(p, d);
+        card.querySelectorAll('.choices button').forEach((b) => { b.disabled = true; });
+      });
+      showAnswers();
+      setTimeout(() => showShare(true), 300);
+    }
   }
 
   // This page's own leaderboard, shown in the end-of-quiz popup (separate from the daily game board).
