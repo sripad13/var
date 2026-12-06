@@ -92,12 +92,20 @@ const short = (n) => SHORT[n] || n;
 
 const HEADER = fs.readFileSync(path.join(root, 'partials/tsz-header.html'), 'utf8').trim();
 
-// Clips and photos per incident: data/quiz/media.json, { "<id>": [{ "x": "<post url>" } | { "img": "<url>", "alt": "...", "credit": "..." }] }
+// Clips and photos per incident: data/quiz/media.json,
+// { "<id>": [{ "reddit": "<post url>" } | { "x": "<post url>" } | { "img": "<url>", "alt": "...", "credit": "..." }] }
+// Reddit uses the video-only player (redditmedia.com/mediaembed/<post id>): no post title or card.
 const media = readJSON('data/quiz/media.json');
 delete media._about;
 for (const id of Object.keys(media)) if (!incidents.some((i) => i.id === id)) fail(`data/quiz/media.json: ${id} is not in the VAR log`);
 function mediaHTML(list) {
-  return list.map((m) => m.x
+  return list.map((m) => m.reddit
+    ? (() => {
+      const id = (String(m.reddit).match(/comments\/([a-z0-9]+)/i) || String(m.reddit).match(/^([a-z0-9]{5,10})$/i) || [])[1];
+      if (!id) fail(`data/quiz/media.json: cannot read a Reddit post id from ${m.reddit}`);
+      return `<div class="clip"><iframe src="https://www.redditmedia.com/mediaembed/${id}" title="Clip of the incident" loading="lazy" allow="fullscreen" allowfullscreen scrolling="no"></iframe></div>`;
+    })()
+    : m.x
     ? `<div class="embed"><blockquote class="twitter-tweet" data-dnt="true"><a href="${esc(m.x.replace('x.com', 'twitter.com'))}">View the clip on X</a></blockquote></div>`
     : `<figure class="shot"><img src="${esc(m.img)}" alt="${esc(m.alt || '')}" loading="lazy">${m.credit ? `<figcaption>${esc(m.credit)}</figcaption>` : ''}</figure>`).join('');
 }
