@@ -55,7 +55,7 @@
   // the penalty spot is (94, 34), the goal mouth y 30.3–37.7.
   // Player: [id, team, number, track, extra] with team a = attackers, d = defenders,
   // k = defending goalkeeper, ak = attacking goalkeeper, r = referee. track: [[t, x, y], ...]
-  const BOX = { x: 66, y: 8, w: 41, h: 52 };
+  const BOX = { x: 66, y: 4, w: 41, h: 58 };
   const MID = { x: 28, y: 8, w: 54, h: 52 };
   const FULL = { x: -2, y: -2, w: 109, h: 72 };
   const GK_D = (t) => ['GK', 'k', '1', t || [[0, 103.5, 34]]];
