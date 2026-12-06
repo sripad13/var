@@ -1,0 +1,43 @@
+/* The Sportzine network header, copied from arsenal.thesportzine.com so every subdomain matches. */
+.tsz { background: #0e1014; border-bottom: 1px solid #2a2e37; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; position: relative; z-index: 20; }
+.tsz-in { max-width: 1240px; margin: 0 auto; height: 68px; padding: 0 max(4vw, 14px); display: flex; align-items: center; gap: 20px; }
+.tsz-brand { position: relative; display: flex; align-items: center; }
+.tsz-logo { display: flex; align-items: center; gap: 6px; padding-right: 20px; border-right: 1px solid #2a2e37; height: 32px; color: #fff; text-decoration: none; cursor: pointer; }
+.tsz-logo img { height: 24px; width: 128px; object-fit: contain; display: block; }
+.tsz-logo-car { color: #9aa0aa; transition: transform .15s; }
+.tsz-logo[aria-expanded="true"] .tsz-logo-car { transform: rotate(180deg); color: #ee2; }
+.tsz-pop { position: absolute; top: calc(100% + 18px); left: 0; width: 300px; background: #0e1014; border: 1px solid #2a2e37; border-radius: 10px; padding: 6px; box-shadow: 0 18px 40px #000a; z-index: 30; }
+.tsz-pop[hidden] { display: none; }
+.tsz-pop a { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 8px; color: #fff; text-decoration: none; }
+.tsz-pop a:hover, .tsz-pop a:focus-visible { background: #1b1e25; outline: none; }
+.tsz-pop a.cur { background: #ee22; }
+.tsz-pop .ic { width: 36px; height: 36px; border-radius: 8px; background: #1b1e25; display: grid; place-items: center; flex: 0 0 auto; color: #ee2; }
+.tsz-pop b { display: block; font-size: 15px; }
+.tsz-pop small { display: block; color: #9aa0aa; font-size: 12.5px; margin-top: 2px; }
+.tsz-nav { display: flex; align-items: center; gap: 24px; flex: 1; }
+.tsz-nav a { color: #fff; text-decoration: none; font-weight: 700; font-size: 17px; }
+.tsz-nav a:hover { color: #ee2; }
+.tsz-dd { position: relative; display: flex; align-items: center; gap: 2px; }
+.tsz-car { border: 0; background: none; color: #fff; min-height: 32px; padding: 4px; display: grid; place-items: center; cursor: pointer; }
+.tsz-menu { display: none; position: absolute; top: 100%; left: -12px; background: #0e1014; border: 1px solid #2a2e37; border-radius: 6px; padding: 6px; min-width: 170px; margin-top: 10px; }
+.tsz-menu a { display: block; padding: 10px 12px; font-size: 15px; border-radius: 4px; }
+.tsz-menu a:hover { background: #1b1e25; }
+.tsz-dd:hover .tsz-menu, .tsz-dd:focus-within .tsz-menu, .tsz-dd.open .tsz-menu { display: block; }
+.tsz-dd::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px; }
+.tsz-btn { background: #ee2; color: #000; font-weight: 700; font-size: 14.4px; padding: 9px 18px; border-radius: 4px; text-decoration: none; white-space: nowrap; margin-left: auto; }
+.tsz-btn:hover { background: #fff; }
+.tsz-burger { display: none; border: 0; background: none; color: #fff; min-height: 40px; padding: 6px; cursor: pointer; }
+@media (min-width: 721px) { .tsz-logo img { height: 30px; width: 160px; } }
+@media (max-width: 720px) {
+  .tsz-in { gap: 12px; }
+  .tsz-logo { border: 0; padding: 0; }
+  .tsz-burger { display: grid; place-items: center; }
+  .tsz-nav { display: none; position: absolute; top: 68px; left: 0; right: 0; background: #0e1014; border-bottom: 1px solid #2a2e37; flex-direction: column; align-items: stretch; gap: 0; padding: 6px max(4vw, 14px) 12px; }
+  .tsz-nav.open { display: flex; }
+  .tsz-nav > a, .tsz-dd { padding: 12px 0; border-bottom: 1px solid #1d2028; }
+  .tsz-dd { flex-wrap: wrap; }
+  .tsz-menu { position: static; border: 0; margin: 6px 0 0; padding: 0 0 0 10px; width: 100%; display: none; }
+  .tsz-dd:hover .tsz-menu, .tsz-dd:focus-within .tsz-menu { display: none; }
+  .tsz-dd.open .tsz-menu { display: block; }
+  .tsz-pop { position: fixed; top: 68px; left: 10px; right: 10px; width: auto; }
+}

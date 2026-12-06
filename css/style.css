@@ -323,13 +323,7 @@ select {
 @media (max-width: 560px) { .lg-row { grid-template-columns: 62px 1fr; } .lg-var { grid-column: 2; text-align: left; max-width: none; } }
 
 /* site bar (The Sportzine header, matches the club sites) */
-.site-bar { position: sticky; top: 0; z-index: 10; background: #111317; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 22px; }
-.site-logo { display: inline-flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; }
-.site-logo img, .brand img { display: block; width: auto; }
-.site-actions { display: flex; align-items: center; gap: 12px; }
-.fpl-pill { background: #f0ee1f; color: #111; font: 800 13px var(--sans); padding: 7px 12px; border-radius: 6px; text-decoration: none; }
-.menu-btn { color: #fff; display: inline-flex; padding: 4px; }
-.site-bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.brand img { display: block; width: auto; }
 .brand { display: inline-flex; align-items: center; text-decoration: none; }
 .intro h1 { font-family: 'Archivo Black', var(--sans); font-weight: 400; text-transform: uppercase; font-size: clamp(40px, 9vw, 64px); line-height: 0.95; text-shadow: 4px 4px 0 #111; }
 .intro h1 em { background: var(--accent); color: #111; padding: 0 8px; border: 3px solid #111; box-shadow: 4px 4px 0 #111; text-shadow: none; }

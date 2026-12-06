@@ -27,6 +27,8 @@ jobs:
           node-version: 20
       - name: Validate week files
         run: node scripts/validate-week.js
+      - name: Check the Sportzine header is in sync
+        run: node scripts/sync-header.js --check
       - name: Build quiz pages (stops on any data mismatch)
         run: node scripts/build-quiz.js _site
       - name: Stage site

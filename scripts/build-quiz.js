@@ -90,6 +90,18 @@ function typeOf(x) {
 const SHORT = { 'Brighton & Hove Albion': 'Brighton', 'Tottenham Hotspur': 'Tottenham' };
 const short = (n) => SHORT[n] || n;
 
+const HEADER = fs.readFileSync(path.join(root, 'partials/tsz-header.html'), 'utf8').trim();
+
+// Clips and photos per incident: data/quiz/media.json, { "<id>": [{ "x": "<post url>" } | { "img": "<url>", "alt": "...", "credit": "..." }] }
+const media = readJSON('data/quiz/media.json');
+delete media._about;
+for (const id of Object.keys(media)) if (!incidents.some((i) => i.id === id)) fail(`data/quiz/media.json: ${id} is not in the VAR log`);
+function mediaHTML(list) {
+  return list.map((m) => m.x
+    ? `<div class="embed"><blockquote class="twitter-tweet" data-dnt="true"><a href="${esc(m.x.replace('x.com', 'twitter.com'))}">View the clip on X</a></blockquote></div>`
+    : `<figure class="shot"><img src="${esc(m.img)}" alt="${esc(m.alt || '')}" loading="lazy">${m.credit ? `<figcaption>${esc(m.credit)}</figcaption>` : ''}</figure>`).join('');
+}
+
 const OPTIONS = { pen: ['Penalty', 'No penalty'], red: ['Red card', 'No red card'], second: ['Second yellow', 'No second yellow'] };
 
 function varSaysYes(x) {
@@ -161,12 +173,13 @@ const cards = items.map((x) => {
     varText: finalText(t, varYes) + (x.overturned ? ' (changed after a VAR review)' : ''),
     detail: x.detail, lawTitle: LAW[key][0], lawText: LAW[key][1],
     reason: ov ? ov.reason : '',
+    media: media[x.id] || [],
     source: x.source,
   };
 });
 
 
-function page({ file, heading, sub, list, title, html }) {
+function page({ file, heading, sub, list, title, html, bare }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -174,6 +187,7 @@ function page({ file, heading, sub, list, title, html }) {
     <p class="label">GW${c.round} · <span class="match">${esc(short(c.home))} v ${esc(short(c.away))}</span></p>
     <h2>${esc(c.title)} <span class="min">${esc(c.min)}</span></h2>
     ${c.setup ? `<p class="setup">${esc(c.setup)}</p>` : ''}
+    ${mediaHTML(c.media)}
     <p class="label">Your call</p>
     <div class="choices">
       <button data-pick="yes">${esc(c.options[0])}</button>
@@ -198,13 +212,11 @@ function page({ file, heading, sub, list, title, html }) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tsz.css?v=dev">
 <link rel="stylesheet" href="css/quiz.css?v=dev">
 ${HEAD_TAGS}</head>
 <body>
-<header class="bar">
-  <a href="https://thesportzine.com" aria-label="The Sportzine home"><img src="img/sportzine-logo.png" alt="The Sportzine"></a>
-  <a class="fpl" href="https://fpl.thesportzine.com">FPL Tips</a>
-</header>
+${HEADER}
 <main class="wrap">
   <div>
     <span class="status">PL 2026/27</span>
@@ -212,12 +224,13 @@ ${HEAD_TAGS}</head>
   </div>
   ${list.length ? '<p class="score" id="score">You 0 · VAR 0</p>' : ''}
   ${html || body || '<p>No penalty or red card decisions here yet.</p>'}
-  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"${file === 'penalties-pl2627' ? ' class="on"' : ''}>Penalties</a><a href="red-cards-pl2627"${file === 'red-cards-pl2627' ? ' class="on"' : ''}>Red cards</a><a href="var-mistakes-pl2627"${file === 'var-mistakes-pl2627' ? ' class="on"' : ''}>VAR mistakes</a></nav>
+${bare ? '' : `  <h3>By decision</h3><nav class="nav"><a href="penalties-pl2627"${file === 'penalties-pl2627' ? ' class="on"' : ''}>Penalties</a><a href="red-cards-pl2627"${file === 'red-cards-pl2627' ? ' class="on"' : ''}>Red cards</a><a href="var-mistakes-pl2627"${file === 'var-mistakes-pl2627' ? ' class="on"' : ''}>VAR mistakes</a></nav>
   <h3>GWs</h3><nav class="nav">${gwNav}</nav>
   <h3>Clubs</h3><nav class="nav">${clubNav}</nav>
   <p class="foot">Back to <a href="./">VAR Room</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>
-</main>
-<script>
+`}</main>
+<script src="js/tsz.js?v=dev"></script>
+${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
   const DATA = ${JSON.stringify(data)};
   let you = 0, varScore = 0;
   const score = document.getElementById('score');
@@ -275,15 +288,7 @@ for (const [name, slug] of Object.entries(CLUBS)) {
 out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty call', sub: 'pen or not?', list: cards.filter((c) => c.t === 'pen') }));
 out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'right or wrong?', title: 'Every red card call: right or wrong? | The Sportzine', list: cards.filter((c) => c.t !== 'pen') }));
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
-const mistakeHTML = `<p>${mistakes.length} calls where VAR's final decision went against the Laws of the Game.</p>` + mistakes.map((c) => `
-  <section class="card">
-    <p class="label">GW${c.round} · <span class="match">${esc(short(c.home))} v ${esc(short(c.away))}</span></p>
-    <h2>${esc(c.title)} <span class="min">${esc(c.min)}</span></h2>
-    <p><b>VAR:</b> ${esc(finalText(c.t, c.varYes))}${c.varText.includes('VAR review') ? ' (after a review)' : ''}. <b>Laws:</b> ${esc(c.lawYes ? c.options[0] : c.options[1])}.</p>
-    <div class="rule"><b>${esc(c.lawTitle)}</b>${esc(c.reason)}</div>
-    <p><a href="gw${c.round}-pl2627">Make the call on the GW${c.round} page →</a></p>
-  </section>`).join('');
-out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'VAR mistakes', sub: 'the Laws say otherwise', list: [], title: 'VAR mistakes 2026/27: final decisions vs the Laws | The Sportzine', html: mistakeHTML }));
+out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'VAR mistakes', sub: 'penalty or no penalty?', list: mistakes, title: 'VAR mistakes 2026/27: penalty or no penalty? | The Sportzine', bare: true }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);
