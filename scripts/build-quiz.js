@@ -197,9 +197,8 @@ function page({ file, heading, sub, list, title, html, bare, share, h1 }) {
     </div>
     <div class="reveal">
       <p class="result" data-role="result"></p>
-      <p class="label">What VAR did</p>
-      <blockquote>${esc(c.varText)}. ${esc(c.detail)}</blockquote>
-      <div class="rule"><b>${esc(c.lawTitle)}</b>${esc(c.lawText)}</div>
+      <p class="label">What VAR said</p>
+      <blockquote>${esc(c.varYes ? c.options[0] : c.options[1])}</blockquote>
       <div class="verdict" data-role="verdict"></div>
     </div>
   </section>${(i + 1) % 3 === 0 && i + 1 < list.length ? AD : ''}`).join('');
@@ -274,16 +273,16 @@ ${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => 
         if (varRight) varScore++;
         if (userRight && varRight) {
           res.textContent = 'You are right!'; res.className = 'result win';
-          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> VAR got this one right too.';
+          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got this one right too.';
         } else if (userRight) {
           res.textContent = 'You are smarter than VAR!'; res.className = 'result win';
-          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> VAR got it wrong. ' + d.r;
+          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> VAR got it wrong. ' + d.r;
         } else if (varRight) {
           res.textContent = 'VAR won this one.'; res.className = 'result lose';
-          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b>';
+          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b>';
         } else {
           res.textContent = 'You and VAR both missed it.'; res.className = 'result lose';
-          ver.innerHTML = '<b>Laws: ' + lawLabel + '.</b> ' + d.r;
+          ver.innerHTML = '<b>What Law says: ' + lawLabel + '.</b> ' + d.r;
         }
         if (score) score.textContent = 'You ' + you + ' · VAR ' + varScore;
         done++;
