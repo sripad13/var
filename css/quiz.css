@@ -58,3 +58,4 @@
   .pop-btn { flex:1; text-align:center; text-decoration:none; font:900 15px system-ui, sans-serif; text-transform:uppercase; padding:12px 14px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); background:var(--yellow); color:var(--ink); cursor:pointer; }
   .pop-btn.x { background:#000; color:#fff; }
   .pop-x { position:absolute; top:6px; right:8px; border:0; background:none; font-size:28px; line-height:1; cursor:pointer; color:var(--ink); }
+  .pop-card .pop-x { box-shadow:none; border:0; padding:4px 8px; width:auto; min-height:0; background:none; }
