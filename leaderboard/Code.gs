@@ -15,17 +15,21 @@
  * The leaderboard ranks players by the share of correct calls across every daily quiz they played.
  * From QUALIFY_FROM onwards only players with MIN_DAYS or more days count (switches on by itself).
  * Player sign-ups (name, country, X, email) land in a private "Players" tab. Emails are never returned.
+ * Quiz pages with their own board (SETS below, e.g. the VAR mistakes page) land in a "Sets" tab:
+ * one row per player per quiz, first full attempt only, ranked by calls right.
  * Fan votes are counted in Script Properties (File → Project properties), one counter per incident.
  *
  * After editing: Deploy → Manage deployments → Edit (pencil) → Version: New version → Deploy.
  * That keeps the same URL. Tests: `npm test` from the repo root.
  *
  * API (all JSON; POST bodies are sent as text/plain so browsers skip the CORS preflight):
- *   GET  ?board=all                              → top 50 [{ name, country, x, pct, correct, answered, days }]
+ *   GET  ?board=all                              → daily game: top 50 [{ name, country, x, pct, correct, answered, days }]
+ *   GET  ?board=<set>                            → that quiz page: top 50 [{ name, country, x, correct, answered }]
  *   GET  ?set=<set>&ids=a,b,c                    → { a: { opt: n, ... }, ... }
  *   POST { type: 'player', name, country, x, email }
  *   POST { type: 'score', day, name, country, x, total, correct, answered, device }
  *        → { ok, rank, days, minDays, top }   (rank is null until the player has MIN_DAYS days)
+ *   POST { type: 'set', set, name, country, x, correct, answered, device } → { ok, rank, already, top }
  *   POST { type: 'vote', set, incident, option, device }        → { ok, counts: { opt: n } }
  */
 
@@ -39,6 +43,10 @@ const QUALIFY_FROM = '2026-12-14'; // a week after launch; before this, everyone
 const PLAYERS_SHEET = 'Players';
 const PLAYER_HEADERS = ['time', 'name', 'country', 'x', 'email'];
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+// Quiz pages with their own leaderboard. Add a page's name here to give it one.
+const SETS = ['var-mistakes-pl2627'];
+const SETS_SHEET = 'Sets';
+const SET_HEADERS = ['time', 'set', 'name', 'correct', 'answered', 'country', 'x', 'device'];
 const SET_RE = /^(\d{4}-\d{2}-\d{2}|pl\d{4})$/; // a daily puzzle date, or a quiz set such as pl2627
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const OPT_RE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -196,6 +204,67 @@ function saveScore_(d) {
   return json_({ ok: true, already: result.dup, rank: i > -1 ? i + 1 : null, days, minDays: minDays_(), top: top_(board) });
 }
 
+// ---------------------------------------------------------------- quiz-page boards
+
+function setsSheet_() {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(SETS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(SETS_SHEET);
+    sh.appendRow(SET_HEADERS);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function setRows_(set) {
+  return setsSheet_().getDataRange().getValues().slice(1)
+    .filter(r => String(r[1]) === set && r[2] !== '')
+    .map(r => ({ t: new Date(r[0]).getTime(), name: String(r[2]), correct: Number(r[3]), answered: Number(r[4]), country: String(r[5] || ''), x: String(r[6] || ''), device: String(r[7] || '') }))
+    .sort((a, b) => b.correct - a.correct || a.t - b.t);
+}
+
+function setTop_(set, rows) {
+  const cache = CacheService.getScriptCache();
+  if (!rows) {
+    const hit = cache.get('set:' + set);
+    if (hit) return JSON.parse(hit);
+    rows = setRows_(set);
+  }
+  const top = rows.slice(0, TOP_N).map(r => ({ name: r.name, country: r.country, x: r.x, correct: r.correct, answered: r.answered }));
+  cache.put('set:' + set, JSON.stringify(top), TOP_CACHE_SECONDS);
+  return top;
+}
+
+function saveSet_(d) {
+  const set = String(d.set || '');
+  const name = cleanName_(d.name);
+  const country = cleanCountry_(d.country);
+  const x = cleanX_(d.x);
+  const correct = Math.round(Number(d.correct));
+  const answered = Math.round(Number(d.answered));
+  const device = String(d.device || '');
+  const valid = SETS.indexOf(set) > -1 && name.length >= 1 && !isVulgar_(name) && country &&
+    answered >= 1 && answered <= 50 && correct >= 0 && correct <= answered && DEVICE_RE.test(device);
+  if (!valid) return json_({ ok: false, error: 'invalid result' });
+  // One result per device per quiz page: the first full attempt counts.
+  const result = locked_(() => {
+    const rows = setRows_(set);
+    let row = rows.find(r => r.device === device);
+    const dup = !!row;
+    if (!dup) {
+      const now = new Date();
+      setsSheet_().appendRow([now, set, safe_(name), correct, answered, safe_(country), x, device]);
+      row = { t: now.getTime(), name, correct, answered, country, x, device };
+      rows.push(row);
+      rows.sort((a, b) => b.correct - a.correct || a.t - b.t);
+    }
+    return { rows, row, dup };
+  });
+  if (!result) return json_({ ok: false, error: 'busy' });
+  return json_({ ok: true, already: result.dup, rank: result.rows.indexOf(result.row) + 1, mine: { correct: result.row.correct, answered: result.row.answered }, top: setTop_(set, result.rows) });
+}
+
 // ---------------------------------------------------------------- fan votes
 
 function countsFor_(props, set, id) {
@@ -236,6 +305,8 @@ function getCounts_(set, ids) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.set) return getCounts_(String(p.set), p.ids);
+  const board = String(p.board || 'all');
+  if (SETS.indexOf(board) > -1) return json_(setTop_(board));
   return json_(top_());
 }
 
@@ -244,6 +315,7 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
   if (d.type === 'player') return savePlayer_(d);
   if (d.type === 'score') return saveScore_(d);
+  if (d.type === 'set') return saveSet_(d);
   if (d.type === 'vote') return saveVote_(d);
   return json_({ ok: false, error: 'unknown type' });
 }

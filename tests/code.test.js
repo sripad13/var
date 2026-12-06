@@ -137,3 +137,33 @@ test('busy sheet reports busy', () => {
   lb.setLock(false);
   assert.strictEqual(lb.post(score()).error, 'busy');
 });
+
+const setRes = (o) => Object.assign({ type: 'set', set: 'var-mistakes-pl2627', name: 'Sam', country: 'India', x: '', correct: 7, answered: 11, device: 'aaaaaaaaaaaaaaaa' }, o);
+
+test('VAR mistakes board is separate and ranks by calls right', () => {
+  const lb = load();
+  lb.post(score({ correct: 5, total: 700 }));
+  assert.strictEqual(lb.post(setRes()).rank, 1);
+  const r = lb.post(setRes({ name: 'Ana', correct: 9, device: 'bbbbbbbbbbbbbbbb' }));
+  assert.strictEqual(r.rank, 1);
+  lb.clearCache();
+  assert.deepStrictEqual(lb.get({ board: 'var-mistakes-pl2627' }).map((t) => [t.name, t.correct]), [['Ana', 9], ['Sam', 7]]);
+  assert.deepStrictEqual(lb.get({ board: 'all' }).map((t) => t.name), ['Sam'], 'daily board unchanged');
+});
+
+test('VAR mistakes: first full attempt counts', () => {
+  const lb = load();
+  lb.post(setRes({ correct: 4 }));
+  const again = lb.post(setRes({ correct: 11 }));
+  assert.strictEqual(again.already, true);
+  assert.strictEqual(again.mine.correct, 4);
+  assert.strictEqual(lb.sheets.Sets.rows.length, 2);
+});
+
+test('VAR mistakes: unknown pages and bad results are refused', () => {
+  const lb = load();
+  assert.strictEqual(lb.post(setRes({ set: 'made-up-page' })).ok, false);
+  assert.strictEqual(lb.post(setRes({ correct: 12 })).ok, false);
+  assert.strictEqual(lb.post(setRes({ country: '' })).ok, false);
+  assert.deepStrictEqual(lb.get({ board: 'made-up-page' }), [], 'unknown board falls back to the (empty) daily board');
+});

@@ -242,12 +242,13 @@ ${share ? `<div class="pop" id="share-pop" role="dialog" aria-modal="true" aria-
       <a class="pop-btn x" data-role="pop-x" target="_blank" rel="noopener">Post on X</a>
       <button class="pop-btn" data-role="pop-share" type="button">Share</button>
     </div>
+    <div class="pop-board" id="pop-board" hidden></div>
   </div>
 </div>` : ''}
 <script src="js/tsz.js?v=dev"></script>
 <script src="js/config.js?v=dev"></script>
 <script src="js/votes.js?v=dev"></script>
-${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
+${share ? '<script src="js/board.js?v=dev"></script>\n' : ''}${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>\n' : ''}<script>
   const DATA = ${JSON.stringify(data)};
   let you = 0, varScore = 0, done = 0;
   const SHARE = ${JSON.stringify(share || null)};
@@ -308,6 +309,53 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
     });
   });
 
+
+  // This page's own leaderboard, shown in the end-of-quiz popup (separate from the daily game board).
+  function popBoard() {
+    const el = document.getElementById('pop-board');
+    if (!el || !window.VARBoard || !VARBoard.enabled) return;
+    const B = VARBoard, n = DATA.length;
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    el.hidden = false;
+    const list = (rows, myRank) => '<ol class="pb-list">' + (rows.slice(0, 10).map((r, i) =>
+      '<li' + (i + 1 === myRank ? ' class="me"' : '') + '><span>' + (i + 1) + '</span><span class="pb-who"><b>' + esc(r.name) + '</b><small>' + esc(r.country) +
+      (r.x ? ' · @' + esc(r.x) : '') + '</small></span><em>' + r.correct + '/' + r.answered + '</em></li>').join('') || '<li class="pb-empty">No one yet. Be the first.</li>') + '</ol>';
+    const head = '<h3>Leaderboard</h3><p class="pb-sub">Calls right on this page. Your first full go counts.</p>';
+    const post = () => {
+      el.innerHTML = head + '<p class="pb-msg">Saving…</p>';
+      B.submitSet(SHARE.board, you, n).then((d) => {
+        const msg = d.already
+          ? 'Only your first go counts: ' + d.mine.correct + '/' + d.mine.answered + ', #' + d.rank + '.'
+          : 'You’re #' + d.rank + ' with ' + you + '/' + n + '.';
+        const P = B.profile();
+        el.innerHTML = head + '<p class="pb-msg">' + msg + ' <small>Playing as ' + esc(P.name) + '</small></p>' + list(d.top, d.rank);
+        if (typeof gtag === 'function') gtag('event', 'leaderboard_submit', { board: SHARE.board, correct: you });
+      }).catch(() => {
+        el.innerHTML = head + '<p class="pb-msg">Could not save your result. <button type="button" class="pb-retry">Retry</button></p>';
+        el.querySelector('.pb-retry').onclick = post;
+      });
+    };
+    if (B.profile()) { post(); return; }
+    const opts = B.COUNTRIES.map((c) => '<option>' + esc(c) + '</option>').join('');
+    el.innerHTML = head + '<form class="pb-form" novalidate>' +
+      '<label>Name <span class="req">required</span><input name="name" maxlength="20" autocomplete="nickname"></label>' +
+      '<label>Country <span class="req">required</span><select name="country"><option value="">Choose your country</option>' + opts + '</select></label>' +
+      '<label>X username <span class="opt">(optional)</span><input name="x" maxlength="15" placeholder="yourhandle" autocomplete="off"></label>' +
+      '<label>Email <span class="opt">(optional)</span><input name="email" type="email" maxlength="80" placeholder="you@example.com" autocomplete="email"></label>' +
+      '<p class="pb-note">No account or password needed. Your name and country could appear on the leaderboard. Email is for The Sportzine newsletter, no spam. See our <a href="https://thesportzine.com/privacy-policy/" target="_blank" rel="noopener">privacy policy</a>.</p>' +
+      '<p class="pb-err" role="alert"></p><button class="pop-btn" type="submit">Post my score</button></form>';
+    B.topSet(SHARE.board).then((rows) => { if (el.querySelector('.pb-form')) el.insertAdjacentHTML('beforeend', list(rows, null)); }).catch(() => {});
+    el.querySelector('.pb-form').onsubmit = (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const p = { name: f.name.value.replace(/[<>"'\\x60]/g, '').replace(/\\s+/g, ' ').trim().slice(0, 20), country: f.country.value, x: f.x.value.trim().replace(/^@+/, ''), email: f.email.value.trim() };
+      const bad = B.check(p);
+      if (bad) { f.querySelector('.pb-err').textContent = bad; return; }
+      B.setProfile(p);
+      post();
+    };
+  }
+
   // End-of-quiz share popup (pages built with a share option).
   function showShare() {
     const n = DATA.length, won = you > varScore;
@@ -328,6 +376,7 @@ ${list.some((c) => c.media.some((m) => m.x)) ? '<script async src="https://platf
     };
     box.hidden = false;
     box.querySelector('[data-role="pop-x"]').focus();
+    popBoard();
     if (typeof gtag === 'function') gtag('event', 'quiz_finished', { page: SHARE.url, you, var_score: varScore });
   }
   const pop = document.getElementById('share-pop');
@@ -357,7 +406,7 @@ out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty
 out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'right or wrong?', title: 'Every red card call: right or wrong? | The Sportzine', list: cards.filter((c) => c.t !== 'pen') }));
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
 out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'Are you smarter than Premier League VAR?', sub: '', h1: 'Are you <em>smarter</em> than Premier League VAR?', list: mistakes, title: 'Are you smarter than Premier League VAR? | The Sportzine', bare: true,
-  share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27' } }));
+  share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27', board: 'var-mistakes-pl2627' } }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);

@@ -74,6 +74,19 @@
     return api({ board: 'all' });
   }
 
+  // Quiz pages with their own board (e.g. var-mistakes-pl2627): first full attempt per device.
+  function submitSet(set, correct, answered) {
+    const P = profile();
+    return api(null, { type: 'set', set, name: P.name, country: P.country, x: P.x || '', correct, answered, device: deviceId() })
+      .then((d) => {
+        if (!d.ok) throw new Error(d.error || 'rejected');
+        return d;
+      });
+  }
+  function topSet(set) {
+    return api({ board: set });
+  }
+
   if (enabled) sync();
-  window.VARBoard = { enabled, COUNTRIES, profile, setProfile, check, submit, top };
+  window.VARBoard = { enabled, COUNTRIES, profile, setProfile, check, submit, top, submitSet, topSet };
 })();
