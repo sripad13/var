@@ -189,7 +189,7 @@ const cards = items.map((x) => {
 });
 
 
-function page({ file, heading, sub, list, title, html, bare, share, h1, script, boardJs }) {
+function page({ file, heading, sub, list, title, html, bare, share, h1, script, boardJs, ogImage }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -218,7 +218,16 @@ function page({ file, heading, sub, list, title, html, bare, share, h1, script, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title || `${heading}: VAR Room | The Sportzine`)}</title>
 <meta name="description" content="${esc(heading)}${/[?!]$/.test(heading) ? "" : ":"} Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+${ogImage ? `<meta property="og:title" content="${esc(title || heading)}">
+<meta property="og:description" content="${list.length || 11} penalty calls Premier League VAR got wrong in 2026/27. Can you get them right?">
+<meta property="og:image" content="https://var.thesportzine.com/${ogImage}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://var.thesportzine.com/${file}">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://var.thesportzine.com/${ogImage}">
+` : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/tsz.css?v=dev">
@@ -467,7 +476,7 @@ for (const [name, slug] of Object.entries(CLUBS)) {
 out('penalties-pl2627', page({ file: 'penalties-pl2627', heading: 'Every penalty call', sub: 'pen or not?', list: cards.filter((c) => c.t === 'pen') }));
 out('red-cards-pl2627', page({ file: 'red-cards-pl2627', heading: 'Every red card call', sub: 'right or wrong?', title: 'Every red card call: right or wrong? | The Sportzine', list: cards.filter((c) => c.t !== 'pen') }));
 const mistakes = cards.filter((c) => c.varYes !== c.lawYes);
-out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'Are you smarter than Premier League VAR?', sub: '', h1: 'Are you <em>smarter</em> than Premier League VAR?', list: mistakes, title: 'Are you smarter than Premier League VAR? | The Sportzine', bare: true,
+out('var-mistakes-pl2627', page({ file: 'var-mistakes-pl2627', heading: 'Are you smarter than Premier League VAR?', sub: '', h1: 'Are you <em>smarter</em> than Premier League VAR?', list: mistakes, title: 'Are you smarter than Premier League VAR? | The Sportzine', bare: true, ogImage: 'img/share-var-mistakes.png',
   share: { url: 'https://var.thesportzine.com/var-mistakes-pl2627', what: 'On the calls VAR got wrong in 2026/27', board: 'var-mistakes-pl2627' } }));
 
 const LB_SCRIPT = `
@@ -481,7 +490,7 @@ const LB_SCRIPT = `
         || '<li class="pb-empty">No one yet. <a href="var-mistakes-pl2627">Be the first.</a></li>';
     }).catch(() => { el.innerHTML = '<li class="pb-empty">Could not load the leaderboard. Try again in a moment.</li>'; });
   })();`;
-out('var-mistakes-pl2627-leaderboard', page({ file: 'var-mistakes-pl2627-leaderboard', heading: 'VAR mistakes leaderboard', sub: '', h1: 'Smarter than VAR: <em>the leaderboard</em>', list: [], title: 'Smarter than Premier League VAR: the leaderboard | The Sportzine', bare: true, boardJs: true,
+out('var-mistakes-pl2627-leaderboard', page({ file: 'var-mistakes-pl2627-leaderboard', heading: 'VAR mistakes leaderboard', sub: '', h1: 'Smarter than VAR: <em>the leaderboard</em>', list: [], title: 'Smarter than Premier League VAR: the leaderboard | The Sportzine', bare: true, boardJs: true, ogImage: 'img/share-var-mistakes.png',
   html: '<section class="card lb-page"><p class="pb-sub">Calls right on the <a href="var-mistakes-pl2627">VAR mistakes quiz</a>. Each player’s first full go counts; ties go to whoever got there first. Top 50.</p><ol class="pb-list" id="lb"><li class="pb-empty">Loading…</li></ol><p><a class="pb-link" href="var-mistakes-pl2627">Take the quiz →</a></p></section>',
   script: LB_SCRIPT }));
 out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));

@@ -11,7 +11,7 @@
 1|Brentford|52:49|Bentancur|Referee|Bentancur made contact with the back of Schade's body during the challenge.
 1|Brighton|37:20|Gomes|Referee|Gomes kicked out at Rutter after the ball had left play. VAR upgraded to a red card for violent conduct.
 1|Brighton|53:37|Torres|Referee|Torres's arms were in a typical position while he challenged for an aerial ball.
-1|Brighton|78:53|McGinn|Referee|McGinn stepped into a challenge on Osman and made contact without playing the ball. Reviewed; on-field call stood.
+1|Brighton|78:53|McGinn|Referee|McGinn stepped across Osman in the box and made contact without playing the ball, taking the Brighton star down.
 1|Manchester City|27:20|Smith|Referee|Smith made minimal contact with Semenyo during the challenge.
 1|Manchester City|45:00+0:55|Scott|Referee|Scott made minimal contact with Lewis during the challenge.
 1|Newcastle|23:40|Jacquet|Referee|Jacquet played the ball, and contact with Osula followed the tackle.
@@ -39,9 +39,9 @@
 2|Aston Villa|53:43|Maatsen|Referee|Maatsen's foul on Saka was just outside the area; VAR changed the penalty to a free kick.
 2|Aston Villa|66:48|Kamara|Referee|Kamara and Havertz made contact.
 2|Aston Villa|67:54|White|Referee|White made contact with Maatsen.
-2|Aston Villa|90:00+7:27|Maatsen|Referee|Maatsen made clear contact with Guimaraes' standing leg and did not touch the ball.
+2|Aston Villa|90:00+7:27|Maatsen|Referee|Maatsen made clear contact with Guimaraes' standing leg while going for the ball and did not touch the ball.
 2|Aston Villa|90:00+7:28|Maatsen|Referee|Same Maatsen challenge on Guimaraes, considered for a second caution.
-3|Ipswich|44:56|Fatawu|Referee|Fatawu made contact with Gakpo after the ball had already been laid off.
+3|Ipswich|44:56|Fatawu|Referee|Gakpo lays off the ball just outside the box, but Fatawu comes sliding in and takes the Liverpool man down inside the box.
 3|Ipswich|67:07|Davis|Assistant Referee|Davis challenged Szoboszlai, but an earlier offside in the attack voided any penalty. VAR intervened on the offside.
 3|Newcastle|27:31|Elanga|Referee|Elanga made a reckless challenge on Silva; yellow card shown rather than red.
 3|Brentford|04:53|Meunier|Referee|Collins was getting around a teammate when contact with Meunier happened; it did not meaningfully hold him back.
@@ -176,7 +176,7 @@
 9|Aston Villa|05:31|Robinson|Referee|Robinson was slightly ahead of Alysson when contact was made.
 9|Aston Villa|11:45|Berge|Referee|The ball struck Berge's arm, raised above his head. VAR intervened.
 9|Aston Villa|90:00+3:49|Berge|Referee|Berge's arms were inside his bodyline.
-9|Liverpool|19:57|Timber|Referee|Timber held Isak briefly.
+9|Liverpool|19:57|Timber|Referee|Timber pulled Isak back by his shirt, preventing the Liverpool striker from reaching the ball inside the box.
 9|Liverpool|19:57#2|Timber|Referee|The same Timber challenge on Isak, reviewed for DOGSO.
 9|Liverpool|28:21|Timber|Referee|Timber challenged Mac Allister; no further detail given.
 9|Liverpool|28:35|Tzolis|Referee|Tzolis made contact with Gakpo.
