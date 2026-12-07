@@ -1,0 +1,141 @@
+# Premier League 2026/27 results: home|away code|score. Source: Wikipedia results matrix (from the Premier League), matches up to 6 Dec 2026.
+Arsenal|CHE|2-1
+Arsenal|COV|3-0
+Arsenal|EVE|2-0
+Arsenal|HUL|1-0
+Arsenal|LEE|2-1
+Arsenal|MCI|2-2
+Aston Villa|ARS|0-1
+Aston Villa|BRE|2-2
+Aston Villa|CRY|3-3
+Aston Villa|EVE|2-1
+Aston Villa|FUL|1-1
+Aston Villa|MCI|2-1
+Aston Villa|NFO|1-2
+Aston Villa|SUN|0-0
+Bournemouth|BRE|2-2
+Bournemouth|BHA|0-0
+Bournemouth|EVE|1-1
+Bournemouth|HUL|0-2
+Bournemouth|LEE|2-0
+Bournemouth|LIV|0-1
+Bournemouth|NFO|2-0
+Bournemouth|SUN|2-0
+Brentford|ARS|1-1
+Brentford|CHE|3-0
+Brentford|EVE|4-0
+Brentford|LIV|1-2
+Brentford|MCI|1-1
+Brentford|NFO|2-0
+Brentford|SUN|1-1
+Brentford|TOT|3-0
+Brighton & Hove Albion|ARS|3-0
+Brighton & Hove Albion|AVL|4-0
+Brighton & Hove Albion|BRE|2-0
+Brighton & Hove Albion|CRY|5-0
+Brighton & Hove Albion|LEE|1-1
+Brighton & Hove Albion|NEW|0-1
+Chelsea|BOU|5-1
+Chelsea|BHA|4-3
+Chelsea|CRY|2-1
+Chelsea|HUL|2-2
+Chelsea|LEE|1-4
+Chelsea|LIV|3-0
+Chelsea|MUN|2-0
+Chelsea|TOT|0-2
+Coventry City|BHA|0-5
+Coventry City|CRY|3-2
+Coventry City|FUL|0-1
+Coventry City|HUL|0-1
+Coventry City|IPS|2-0
+Coventry City|NEW|4-1
+Coventry City|SUN|3-1
+Crystal Palace|HUL|2-3
+Crystal Palace|IPS|2-3
+Crystal Palace|LIV|1-3
+Crystal Palace|MCI|1-4
+Crystal Palace|NEW|0-2
+Crystal Palace|NFO|3-1
+Everton|CHE|0-2
+Everton|COV|3-1
+Everton|CRY|2-0
+Everton|FUL|2-2
+Everton|IPS|1-0
+Everton|LIV|1-1
+Everton|MUN|2-2
+Fulham|BOU|1-2
+Fulham|CHE|2-3
+Fulham|CRY|2-3
+Fulham|HUL|1-0
+Fulham|MUN|1-1
+Fulham|NEW|1-1
+Hull City|AVL|0-0
+Hull City|BRE|1-1
+Hull City|BHA|2-0
+Hull City|EVE|2-2
+Hull City|IPS|2-2
+Hull City|MUN|2-0
+Hull City|NFO|1-1
+Ipswich Town|AVL|2-2
+Ipswich Town|BOU|1-2
+Ipswich Town|FUL|2-1
+Ipswich Town|LIV|0-2
+Ipswich Town|NFO|1-1
+Ipswich Town|SUN|2-1
+Leeds United|BRE|1-1
+Leeds United|COV|3-0
+Leeds United|CRY|0-0
+Leeds United|IPS|2-1
+Leeds United|MUN|1-1
+Leeds United|NEW|4-1
+Leeds United|TOT|1-0
+Liverpool|ARS|0-1
+Liverpool|BHA|2-0
+Liverpool|FUL|0-0
+Liverpool|MCI|0-3
+Liverpool|MUN|4-0
+Liverpool|NFO|2-2
+Liverpool|SUN|2-1
+Manchester City|BOU|2-1
+Manchester City|BHA|0-1
+Manchester City|COV|1-0
+Manchester City|FUL|1-1
+Manchester City|IPS|3-2
+Manchester City|LEE|2-0
+Manchester City|SUN|5-3
+Manchester United|AVL|4-4
+Manchester United|BOU|0-3
+Manchester United|BRE|0-4
+Manchester United|COV|3-1
+Manchester United|IPS|5-2
+Manchester United|MCI|0-1
+Manchester United|TOT|1-1
+Newcastle United|ARS|2-2
+Newcastle United|AVL|0-1
+Newcastle United|BOU|2-2
+Newcastle United|EVE|0-1
+Newcastle United|HUL|2-1
+Newcastle United|LIV|2-2
+Newcastle United|MUN|2-1
+Newcastle United|SUN|0-1
+Nottingham Forest|ARS|0-1
+Nottingham Forest|BHA|0-0
+Nottingham Forest|CHE|3-2
+Nottingham Forest|COV|0-1
+Nottingham Forest|LEE|0-1
+Nottingham Forest|MCI|3-1
+Nottingham Forest|TOT|0-0
+Sunderland|ARS|0-2
+Sunderland|BHA|0-2
+Sunderland|CHE|1-0
+Sunderland|FUL|1-0
+Sunderland|LEE|0-0
+Sunderland|TOT|0-2
+Tottenham Hotspur|ARS|1-1
+Tottenham Hotspur|AVL|2-3
+Tottenham Hotspur|COV|3-1
+Tottenham Hotspur|CRY|2-0
+Tottenham Hotspur|EVE|0-0
+Tottenham Hotspur|FUL|1-1
+Tottenham Hotspur|IPS|2-0
+Tottenham Hotspur|NEW|0-2
