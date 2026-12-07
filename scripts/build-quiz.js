@@ -189,7 +189,7 @@ const cards = items.map((x) => {
 });
 
 
-function page({ file, heading, sub, list, title, html, bare, share, h1, script, boardJs, ogImage }) {
+function page({ file, heading, sub, list, title, html, bare, share, h1, script, boardJs, ogImage, desc }) {
   const gwNav = ROUNDS.map((r) => r - 1).map((i) => `<a href="gw${i + 1}-pl2627"${file === `gw${i + 1}-pl2627` ? ' class="on"' : ''}>GW${i + 1}</a>`).join('');
   const clubNav = Object.entries(CLUBS).map(([n, s]) => `<a href="${s}-pl2627"${file === `${s}-pl2627` ? ' class="on"' : ''}>${esc(short(n))}</a>`).join('');
   const body = list.map((c, i) => `
@@ -217,7 +217,7 @@ function page({ file, heading, sub, list, title, html, bare, share, h1, script, 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title || `${heading}: VAR Room | The Sportzine`)}</title>
-<meta name="description" content="${esc(heading)}${/[?!]$/.test(heading) ? "" : ":"} Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.">
+<meta name="description" content="${esc(desc || `${heading}${/[?!]$/.test(heading) ? "" : ":"} Premier League 2026/27 penalty and red card calls, judged against the IFAB Laws of the Game.`)}">
 ${ogImage ? `<meta property="og:title" content="${esc(title || heading)}">
 <meta property="og:description" content="${list.length || 11} penalty calls Premier League VAR got wrong in 2026/27. Can you get them right?">
 <meta property="og:image" content="https://var.thesportzine.com/${ogImage}">
@@ -550,7 +550,81 @@ const LB_SCRIPT = `
 out('var-mistakes-pl2627-leaderboard', page({ file: 'var-mistakes-pl2627-leaderboard', heading: 'VAR mistakes leaderboard', sub: '', h1: 'Smarter than VAR: <em>the leaderboard</em>', list: [], title: 'Smarter than Premier League VAR: the leaderboard | The Sportzine', bare: true, boardJs: true, ogImage: 'img/share-var-mistakes.png',
   html: '<section class="card lb-page"><p class="pb-sub">Calls right on the <a href="var-mistakes-pl2627">VAR mistakes quiz</a>. Each player’s first full go counts; ties go to whoever got there first. Top 50.</p><ol class="pb-list" id="lb"><li class="pb-empty">Loading…</li></ol><p><a class="pb-link" href="var-mistakes-pl2627">Take the quiz →</a></p></section>',
   script: LB_SCRIPT }));
-out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club.</p>`));
+// ---- PL table without VAR mistakes (data/table/pl2627.json)
+// Each VAR mistake on a penalty changes the score by one goal: a penalty that should have been
+// given counts as scored; a penalty wrongly given and scored is taken off. Red card mistakes
+// can't be turned into goals, so they are listed but do not move the table.
+{
+  const T = readJSON('data/table/pl2627.json');
+  const rows = {};
+  for (const [team, p, w, d, l, gf, ga] of T.standings) {
+    if (p !== w + d + l) fail(`table: ${team} played ${p} but W+D+L is ${w + d + l}`);
+    rows[team] = { team, p, w, d, l, gf, ga, pts: 3 * w + d };
+  }
+  if (Object.keys(rows).length !== 20) fail('table: need 20 clubs');
+  const real = Object.values(rows).map((r) => ({ ...r }));
+  const sortT = (a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || a.team.localeCompare(b.team);
+  real.sort(sortT).forEach((r, i) => { rows[r.team].realPos = i + 1; rows[r.team].realPts = r.pts; });
+  const res = (a, b) => (a > b ? 'w' : a < b ? 'l' : 'd');
+  const PTS = { w: 3, d: 1, l: 0 };
+  const fixes = [];
+  for (const c of mistakes) {
+    const m = T.matches[c.id];
+    if (!m) fail(`table: no score for VAR mistake ${c.id} (${c.home} v ${c.away}) in data/table/pl2627.json`);
+    if (c.t !== 'pen') { fixes.push({ c, red: true }); continue; }
+    if (m.for !== c.home && m.for !== c.away) fail(`table: ${c.id} "for" must be ${c.home} or ${c.away}`);
+    const [h, a] = m.score.split('-').map(Number);
+    const given = c.varYes; // VAR gave a penalty the Laws say was not one
+    if (given && typeof m.scored !== 'boolean') fail(`table: ${c.id} needs "scored" (was the wrongly given penalty scored?)`);
+    const delta = given ? (m.scored ? -1 : 0) : 1;
+    const nh = h + (m.for === c.home ? delta : 0), na = a + (m.for === c.away ? delta : 0);
+    for (const [team, gf0, ga0, gf1, ga1] of [[c.home, h, a, nh, na], [c.away, a, h, na, nh]]) {
+      const r = rows[team];
+      if (!r) fail(`table: ${team} not in standings`);
+      const before = res(gf0, ga0), after = res(gf1, ga1);
+      r[before]--; r[after]++;
+      r.pts += PTS[after] - PTS[before];
+      r.gf += gf1 - gf0; r.ga += ga1 - ga0;
+    }
+    fixes.push({ c, m, h, a, nh, na, given, delta });
+  }
+  const table = Object.values(rows).sort(sortT);
+  const gd = (n) => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '0');
+  const move = (r, i) => { const d = r.realPos - (i + 1); return d > 0 ? `<span class="up">▲${d}</span>` : d < 0 ? `<span class="down">▼${-d}</span>` : '<span class="same">–</span>'; };
+  const ptsDiff = (r) => { const d = r.pts - r.realPts; return d ? `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''; };
+  const tableHTML = `<section class="card tbl-card">
+    <p class="label">Table after GW${T.playedTo} · VAR mistakes from GW1–GW${ROUNDS[ROUNDS.length - 1]} corrected</p>
+    <div class="tbl-scroll"><table class="tbl">
+      <thead><tr><th>#</th><th></th><th class="club">Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>Pts</th><th title="Points change">+/−</th></tr></thead>
+      <tbody>${table.map((r, i) => `<tr${r.pts !== r.realPts ? ' class="chg"' : ''}><td>${i + 1}</td><td class="mv">${move(r, i)}</td><td class="club">${esc(short(r.team))}</td><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${gd(r.gf - r.ga)}</td><td class="pts">${r.pts}</td><td class="pd">${ptsDiff(r)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="tbl-note">▲▼ places up or down on the real table. +/− points won or lost once VAR’s mistakes are put right.</p>
+  </section>`;
+  const fixHTML = fixes.map(({ c, m, h, a, nh, na, given, delta, red }) => {
+    if (red) return `<li><p class="label">GW${c.round} · ${esc(short(c.home))} v ${esc(short(c.away))}</p><p><b>${esc(c.title)} ${esc(c.min)}</b>: by the Laws, ${c.lawYes ? 'a red card' : 'no red card'}. A red card can’t be turned into a score, so this one doesn’t change the table.</p></li>`;
+    const same = h === nh && a === na;
+    const what = given ? `Penalty given to ${esc(short(m.for))}, but by the Laws it wasn’t one.${m.scored ? ' The goal comes off.' : ' It was missed, so the score stays.'}`
+      : `${esc(short(m.for))} should have had a penalty. We count it as scored.`;
+    const pts = [c.home, c.away].map((t) => { const r = (x, y) => PTS[res(x, y)]; const d = t === c.home ? r(nh, na) - r(h, a) : r(na, nh) - r(a, h); return d ? `${esc(short(t))} ${d > 0 ? '+' : '−'}${Math.abs(d)} pt${Math.abs(d) > 1 ? 's' : ''}` : ''; }).filter(Boolean).join(', ');
+    return `<li><p class="label">GW${c.round} · ${esc(short(c.home))} v ${esc(short(c.away))}</p><p><b>${esc(c.title)} ${esc(c.min)}</b>. ${what}</p><p class="fx">${esc(short(c.home))} ${h}–${a} ${esc(short(c.away))} → <b>${nh}–${na}</b>${same ? '' : pts ? ` · <span class="fx-pts">${pts}</span>` : ' · no points change'}</p></li>`;
+  }).join('');
+  out('pl-table-without-var-mistakes', page({
+    file: 'pl-table-without-var-mistakes', heading: 'Premier League table without VAR mistakes', sub: '',
+    h1: 'The PL table <em>without VAR mistakes</em>', list: [], bare: true,
+    title: 'Premier League 2026/27 table without VAR mistakes | The Sportzine',
+    desc: `The Premier League 2026/27 table with every penalty call VAR got wrong put right, judged against the IFAB Laws of the Game.`,
+    html: `<p class="lede">What the table would look like if VAR had followed the Laws of the Game on every penalty call. ${fixes.length} calls corrected.</p>
+  ${tableHTML}${AD}
+  <section class="card"><h2>The ${fixes.length} calls we changed</h2><ol class="fix-list">${fixHTML}</ol>
+    <p><a class="pb-link" href="var-mistakes-pl2627">Think you’d have got them right? Take the quiz →</a></p></section>
+  <section class="card"><h2>How it works</h2>
+    <p>We start from the real table after GW${T.playedTo} (matches up to ${esc(T.asOf)}). For each penalty call where VAR’s final decision went against the Laws, we change the score by one goal: a penalty that should have been given counts as scored, and a wrongly given penalty that was scored comes off. Then the result and points are worked out again.</p>
+    <p>It’s a what-if. Not every penalty goes in, and a different score changes how the rest of a game is played. Red card calls are not counted, and neither are offside or goal calls. Corrected calls run to GW${ROUNDS[ROUNDS.length - 1]}, the latest Key Match Incidents report.</p>
+  </section>
+  <p class="foot">Back to <a href="./">VAR Room</a> · <a href="var-mistakes-pl2627">VAR mistakes quiz</a> · <a href="pl2627">all 2026/27 pages</a>. Not affiliated with any league or governing body.</p>`,
+  }));
+}
+out('pl2627', page({ file: 'pl2627', heading: 'Premier League 2026/27', sub: 'pick a page', list: [] }).replace('<p>No penalty or red card decisions here yet.</p>', `<p>${cards.length} penalty and red card calls from GW1–GW${ROUNDS[ROUNDS.length - 1]}. Pick a type of decision, a GW or a club, or see the <a href="pl-table-without-var-mistakes">table without VAR mistakes</a>.</p>`));
 // Every card needs an answer of each kind.
 for (const c of cards) if (typeof c.varYes !== 'boolean' || typeof c.lawYes !== 'boolean') fail(`${c.id} has no answer`);
 
