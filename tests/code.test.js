@@ -76,7 +76,7 @@ test('from the qualify date, only players with 5+ days make the board', () => {
 });
 
 test('one result per device per day; first one counts', () => {
-  const lb = load();
+  const lb = load('2026-12-10'); // before the board asks for 5 days
   lb.post(score({ correct: 1, total: 100 }));
   const again = lb.post(score({ correct: 5, total: 700 }));
   assert.strictEqual(again.already, true);
@@ -141,7 +141,7 @@ test('busy sheet reports busy', () => {
 const setRes = (o) => Object.assign({ type: 'set', set: 'var-mistakes-pl2627', name: 'Sam', country: 'India', x: '', correct: 7, answered: 11, device: 'aaaaaaaaaaaaaaaa' }, o);
 
 test('VAR mistakes board is separate and ranks by calls right', () => {
-  const lb = load();
+  const lb = load('2026-12-10'); // before the board asks for 5 days
   lb.post(score({ correct: 5, total: 700 }));
   assert.strictEqual(lb.post(setRes()).rank, 1);
   const r = lb.post(setRes({ name: 'Ana', correct: 9, device: 'bbbbbbbbbbbbbbbb' }));
