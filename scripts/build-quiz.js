@@ -161,7 +161,7 @@ function finalText(t, yes) {
   return { pen: yes ? 'Penalty given' : 'No penalty', red: yes ? 'Red card given' : 'No red card', second: yes ? 'Second yellow given' : 'No second yellow' }[t];
 }
 
-const HEAD_TAGS = '<!-- Google tag (gtag.js) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'G-7S4YVGSWV6\');</script>\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>\n';
+const HEAD_TAGS = '<script defer src="https://kliqbaits.falsewinger.com/k.js" data-site="site_var"></script>\n<!-- Google tag (gtag.js) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-7S4YVGSWV6"></script>\n<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag(\'js\',new Date());gtag(\'config\',\'G-7S4YVGSWV6\');</script>\n<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5258499980991150" crossorigin="anonymous"></script>\n';
 const AD = `
   <div class="ad"><ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-5258499980991150" data-ad-slot="1466607799" data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>`;
 
